@@ -36,6 +36,7 @@ jobs:
         run: npm ci
 
       - name: Run release
-        run: npm run release -- ${{ github.event.inputs.version }}
+        run: npm run release -- "$RELEASE_TYPE"
         env:
+          RELEASE_TYPE: ${{ github.event.inputs.version }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

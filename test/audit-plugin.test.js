@@ -172,5 +172,26 @@ console.log('Test file exists');
       assert.ok('passed' in parsed.results.linting);
       assert.ok('passed' in parsed.results.formatting);
     });
+
+    it('should use the read-only lint script unless fix is requested', async () => {
+      // `lint` leaves a marker file behind, standing in for a writing linter.
+      const pkgPath = path.join(tempDir, 'package.json');
+      const pkg = JSON.parse(await fs.readFile(pkgPath, 'utf8'));
+      pkg.scripts.lint = "node -e \"require('fs').writeFileSync('lint-wrote', '')\"";
+      pkg.scripts['lint:check'] = 'echo "lint check passed"';
+      await fs.writeFile(pkgPath, JSON.stringify(pkg, null, 2));
+      const marker = path.join(tempDir, 'lint-wrote');
+      const exists = () =>
+        fs.access(marker).then(
+          () => true,
+          () => false
+        );
+
+      await auditPlugin({ path: tempDir, output: 'json' });
+      assert.equal(await exists(), false);
+
+      await auditPlugin({ path: tempDir, output: 'json', fix: true });
+      assert.equal(await exists(), true);
+    });
   });
 });

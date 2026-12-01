@@ -224,7 +224,8 @@ server.registerTool(
 server.registerTool(
   'update-deps',
   {
-    description: 'Update dependencies in Metalsmith plugin(s) using npm-check-updates.',
+    description:
+      'Update dependencies in Metalsmith plugin(s) using npm-check-updates. Unless dryRun is set, this runs npm install in the target, which executes package lifecycle scripts; only run it against a plugin you trust.',
     inputSchema: {
       path: z.string().default('.').describe('Plugin directory or parent containing plugins'),
       major: z.boolean().default(false).describe('Include major version updates (default: minor/patch only)'),
@@ -238,7 +239,8 @@ server.registerTool(
 server.registerTool(
   'audit-plugin',
   {
-    description: 'Run a comprehensive plugin audit (validation + lint + tests + coverage) and return a health report.',
+    description:
+      "Run a comprehensive plugin audit (validation + lint + tests + coverage) and return a health report. Executes the plugin's own npm scripts (lint, format, test, coverage), so only run it against a plugin you trust.",
     inputSchema: {
       path: z.string().default('.').describe('Plugin directory path'),
       fix: z.boolean().default(false).describe('Apply automatic fixes where possible'),

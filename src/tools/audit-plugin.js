@@ -238,7 +238,10 @@ export async function auditPlugin(args) {
   // 2. Run linting
   if (hasScript('lint', pluginPath)) {
     const lintSpinner = ora('Running linter...').start();
-    const lintCommand = args.fix ? 'npm run lint:fix' : 'npm run lint';
+    // Scaffolded plugins define `lint` as the writing variant and
+    // `lint:check` as the read-only one. Without --fix, prefer the
+    // read-only script so an audit never rewrites the plugin's files.
+    const lintCommand = args.fix || !hasScript('lint:check', pluginPath) ? 'npm run lint' : 'npm run lint:check';
     const { success, stdout } = runCommand(lintCommand, pluginPath);
 
     results.linting.passed = success;

@@ -10,6 +10,13 @@ import { promises as fs } from 'node:fs';
 
 /**
  * Sanitize a file path to prevent path traversal attacks
+ *
+ * Scope: this rejects `..` segments and keeps relative paths inside
+ * basePath. Absolute paths are accepted anywhere on disk by design, since
+ * this is a local tool and users point it at plugins outside the working
+ * directory. Symlinks are not resolved. Do not rely on this function to
+ * sandbox an untrusted caller.
+ *
  * @param {string} userPath - User-provided path
  * @param {string} basePath - Base directory to resolve within
  * @returns {string} Sanitized absolute path
@@ -42,7 +49,7 @@ export function sanitizePath(userPath, basePath) {
   const resolvedPath = path.resolve(normalizedBase, userPath);
 
   // Ensure the resolved path is within the base path
-  if (!resolvedPath.startsWith(normalizedBase)) {
+  if (resolvedPath !== normalizedBase && !resolvedPath.startsWith(normalizedBase + path.sep)) {
     throw new Error('Path traversal attempt detected');
   }
 

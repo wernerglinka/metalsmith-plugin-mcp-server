@@ -4,8 +4,7 @@
  * Setup git hooks for automatic formatting and linting
  */
 
-import { writeFileSync } from 'node:fs';
-import { execSync } from 'node:child_process';
+import { chmodSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const preCommitHook = `#!/bin/sh
@@ -24,7 +23,7 @@ echo "✅ Pre-commit checks passed!"
 try {
   const hookPath = join('.git', 'hooks', 'pre-commit');
   writeFileSync(hookPath, preCommitHook);
-  execSync(`chmod +x ${hookPath}`);
+  chmodSync(hookPath, 0o755);
   console.log('✅ Pre-commit hook installed successfully!');
   console.log('   Code will now be automatically formatted and linted before each commit.');
 } catch (error) {
