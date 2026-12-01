@@ -146,5 +146,5 @@ MIT © Werner Glinka
 [npm-url]: https://www.npmjs.com/package/metalsmith-plugin-mcp-server
 [license-badge]: https://img.shields.io/github/license/wernerglinka/metalsmith-plugin-mcp-server
 [license-url]: LICENSE
-[coverage-badge]: https://img.shields.io/badge/test%20coverage-83.8%25-green
+[coverage-badge]: https://img.shields.io/badge/test%20coverage-87.8%25-green
 [coverage-url]: https://github.com/wernerglinka/metalsmith-plugin-mcp-server/actions/workflows/ci.yml
