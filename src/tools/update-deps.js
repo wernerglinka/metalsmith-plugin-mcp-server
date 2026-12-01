@@ -9,21 +9,13 @@ import { sanitizePath } from '../utils/path-security.js';
  * @param {Object} args - Tool arguments
  * @param {string} args.path - Plugin directory path or parent directory
  * @param {boolean} args.major - Include major version updates
- * @param {boolean} args.interactive - Run in interactive mode
  * @param {boolean} args.dryRun - Show what would be updated without making changes
  * @param {boolean} args.install - Auto-install updates after applying them
  * @param {boolean} args.test - Run tests after installing updates
  * @returns {Promise<Object>} Tool response
  */
 export async function updateDepsTool(args) {
-  const {
-    path: userPath = '.',
-    major = false,
-    interactive = false,
-    dryRun = false,
-    install = false,
-    test = false
-  } = args;
+  const { path: userPath = '.', major = false, dryRun = false, install = false, test = false } = args;
 
   // Sanitize the target path to prevent traversal attacks
   const targetPath = sanitizePath(userPath, process.cwd());
@@ -47,7 +39,7 @@ export async function updateDepsTool(args) {
 
     // Process each plugin
     for (const pluginPath of plugins) {
-      const result = await updatePluginDeps(pluginPath, { major, interactive, dryRun });
+      const result = await updatePluginDeps(pluginPath, { major, dryRun });
       results.push(result);
 
       // Auto-install if requested and updates were successful

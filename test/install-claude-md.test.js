@@ -3,6 +3,10 @@ import { describe, it, before, after } from 'node:test';
 import { join } from 'node:path';
 import fs from 'node:fs/promises';
 import os from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+import { installClaudeMdTool } from '../src/tools/install-claude-md.js';
 import { smartMergeClaudeMd } from '../src/utils/claude-md-merge.js';
 
 describe('install-claude-md functionality', function () {
@@ -188,5 +192,38 @@ This plugin creates blog pagination metadata that works with sectioned/modular p
     // Original content should still be there
     assert.ok(result.includes('Metalsmith Sectioned Blog Pagination - Development Guide'));
     assert.ok(result.includes('npm test           # Run all tests'));
+  });
+
+  describe('rendering', function () {
+    const cliPath = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+    let pluginDir;
+
+    before(async function () {
+      pluginDir = join(tempDir, 'metalsmith-render-check');
+      await fs.mkdir(pluginDir, { recursive: true });
+      await fs.writeFile(
+        join(pluginDir, 'package.json'),
+        JSON.stringify({ name: 'metalsmith-render-check', description: 'Checks rendering' })
+      );
+    });
+
+    const assertRendered = (content) => {
+      assert.ok(content.startsWith('# metalsmith-render-check - Development Context'));
+      assert.ok(content.includes('- **async-processing** — batch processing with configurable batch sizes\n'));
+      assert.equal(content.includes('{%'), false, 'template tags must not leak into CLAUDE.md');
+      assert.equal(content.includes('{{'), false, 'template variables must not leak into CLAUDE.md');
+    };
+
+    it('should render conditionals when installed through the MCP tool', async function () {
+      const result = await installClaudeMdTool({ path: pluginDir, replace: true });
+      assert.notEqual(result.isError, true);
+      assertRendered(await fs.readFile(join(pluginDir, 'CLAUDE.md'), 'utf8'));
+    });
+
+    it('should render conditionals when installed through the CLI', async function () {
+      await fs.rm(join(pluginDir, 'CLAUDE.md'), { force: true });
+      await promisify(execFile)(process.execPath, [cliPath, 'install-claude-md', pluginDir]);
+      assertRendered(await fs.readFile(join(pluginDir, 'CLAUDE.md'), 'utf8'));
+    });
   });
 });

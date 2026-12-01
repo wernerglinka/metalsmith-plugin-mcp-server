@@ -315,6 +315,29 @@ async function copyTemplates(pluginPath, data) {
     );
   }
 
+  // Same reasoning for the other features: index.js imports these modules
+  // whenever the matching feature flag is set.
+  if (data.hasBackgroundProcessing) {
+    await copyTemplate(
+      path.join(templatesDir, 'workers/pool.js.template'),
+      path.join(pluginPath, 'src/workers/pool.js'),
+      data
+    );
+    await copyTemplate(
+      path.join(templatesDir, 'workers/worker.js.template'),
+      path.join(pluginPath, 'src/workers/worker.js'),
+      data
+    );
+  }
+
+  if (data.hasMetadataGeneration) {
+    await copyTemplate(
+      path.join(templatesDir, 'metadata/generator.js.template'),
+      path.join(pluginPath, 'src/metadata/generator.js'),
+      data
+    );
+  }
+
   // Copy test templates
   await copyTemplate(
     path.join(templatesDir, 'index.test.js.template'),

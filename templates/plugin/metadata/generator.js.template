@@ -1,0 +1,26 @@
+/**
+ * Metadata generator (placeholder).
+ *
+ * Builds the metadata object the plugin attaches to each processed file
+ * under the configured `metadataKey`. Runs only when the plugin is
+ * configured with `metadata: true`. Replace or extend the returned object
+ * with whatever the plugin should record. The plugin entry awaits the
+ * result, so this function may become async when the real work needs it.
+ *
+ * @param {Object} file - The Metalsmith file object being processed
+ * @param {string} filename - The file's path/key in the files object
+ * @param {Object} options - Normalized plugin options
+ * @returns {Object} Metadata for the file
+ */
+export function generateMetadata(file, filename, options) {
+  // `options` is available for plugin-specific settings.
+  void options;
+
+  const dot = filename.lastIndexOf('.');
+
+  return {
+    path: filename,
+    extension: dot === -1 ? '' : filename.slice(dot + 1),
+    bytes: Buffer.isBuffer(file.contents) ? file.contents.length : 0
+  };
+}

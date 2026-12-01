@@ -1,0 +1,13 @@
+/**
+ * Worker thread entry (placeholder).
+ *
+ * Runs inside each thread started by the pool in `./pool.js`. It receives
+ * the value passed to `workerPool.run(data)` and must post exactly one
+ * message back per task. Replace the body with the plugin's real work.
+ */
+import { parentPort } from 'node:worker_threads';
+
+parentPort.on('message', (data) => {
+  // Placeholder: echo the input back in place of real CPU-heavy work.
+  parentPort.postMessage(data);
+});

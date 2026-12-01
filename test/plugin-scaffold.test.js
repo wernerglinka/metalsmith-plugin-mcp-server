@@ -388,4 +388,36 @@ describe('plugin-scaffold tool', function () {
       }
     }
   });
+
+  it('should scaffold working modules for every feature', async function () {
+    const pluginName = 'metalsmith-all-features';
+    const result = await pluginScaffoldTool({
+      name: pluginName,
+      description: 'A test plugin',
+      features: ['async-processing', 'background-processing', 'metadata-generation'],
+      outputPath: tmpDir
+    });
+
+    assert.notEqual(result.isError, true);
+
+    const srcPath = path.join(tmpDir, pluginName, 'src');
+
+    // The entry imports every feature module; this fails if one is missing.
+    const { default: plugin } = await import(path.join(srcPath, 'index.js'));
+    assert.equal(typeof plugin(), 'function');
+
+    const { createWorkerPool } = await import(path.join(srcPath, 'workers/pool.js'));
+    const pool = createWorkerPool(2);
+    try {
+      const results = await Promise.all([pool.run('a'), pool.run('b'), pool.run('c')]);
+      assert.deepEqual(results, ['a', 'b', 'c']);
+    } finally {
+      await pool.terminate();
+    }
+    await assert.rejects(pool.run('late'), /terminated/);
+
+    const { generateMetadata } = await import(path.join(srcPath, 'metadata/generator.js'));
+    const metadata = generateMetadata({ contents: Buffer.from('hello') }, 'posts/one.md', {});
+    assert.deepEqual(metadata, { path: 'posts/one.md', extension: 'md', bytes: 5 });
+  });
 });

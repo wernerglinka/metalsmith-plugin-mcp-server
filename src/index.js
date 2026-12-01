@@ -229,7 +229,6 @@ server.registerTool(
     inputSchema: {
       path: z.string().default('.').describe('Plugin directory or parent containing plugins'),
       major: z.boolean().default(false).describe('Include major version updates (default: minor/patch only)'),
-      interactive: z.boolean().default(false).describe('Run in interactive mode'),
       dryRun: z.boolean().default(false).describe('Show what would be updated without making changes')
     }
   },

@@ -16,6 +16,7 @@ import chalk from 'chalk';
 import readline from 'node:readline';
 import { sanitizePath } from './utils/path-security.js';
 import { smartMergeClaudeMd } from './utils/claude-md-merge.js';
+import { render } from './utils/render.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -756,13 +757,16 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
 
     let templateContent = contentMatch[1];
 
-    // Replace template variables only - leave code blocks untouched
-    templateContent = templateContent
-      .replace(/\{\{\s*name\s*\}\}/g, pluginName)
-      .replace(/\{\{\s*description\s*\}\}/g, pluginDescription)
-      .replace(/\{\{\s*camelCaseName\s*\}\}/g, camelCaseName);
-
-    // No conditional processing - this is markdown with code examples, not a nunjucks template
+    // Render with the shared renderer so conditionals such as the feature
+    // list are resolved, matching what plugin-scaffold and the MCP
+    // install-claude-md tool write. Features can't be inferred reliably
+    // from an existing plugin, so assume the scaffold default.
+    templateContent = render(templateContent, {
+      name: pluginName,
+      description: pluginDescription,
+      camelCaseName,
+      features: ['async-processing']
+    });
 
     let finalContent;
     let operation;
@@ -886,7 +890,6 @@ async function runUpdateDeps(userPath, install = false, test = false) {
     const result = await updateDepsTool({
       path,
       major: false, // Only minor/patch updates by default
-      interactive: false,
       dryRun: false,
       install,
       test

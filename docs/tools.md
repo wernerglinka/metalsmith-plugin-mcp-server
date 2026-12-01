@@ -65,10 +65,12 @@ What each `features` value adds to the scaffold:
 
 - **`async-processing`** — batch processing with configurable batch sizes,
   promise-based file iteration, error handling, progress tracking.
-- **`background-processing`** — worker thread setup, concurrent file
-  processing, worker pool management, structured message passing.
-- **`metadata-generation`** — metadata extraction helpers, automatic
-  enrichment of file objects, configurable schemas.
+- **`background-processing`** — a lazy worker-thread pool
+  (`src/workers/pool.js`) and a placeholder worker entry
+  (`src/workers/worker.js`), created and terminated by the plugin entry.
+- **`metadata-generation`** — a placeholder generator
+  (`src/metadata/generator.js`) whose result is attached to each file
+  under `metadataKey`.
 
 ---
 
@@ -316,19 +318,17 @@ them, so no extra tooling is required.
 await mcp.call('update-deps', {
   path: './plugins',
   major: false, // minor/patch only by default
-  interactive: false,
   dryRun: false
 });
 ```
 
 ### Options
 
-| Option        | Type      | Default | Description                                              |
-| ------------- | --------- | ------- | -------------------------------------------------------- |
-| `path`        | `string`  | `'.'`   | Plugin directory or parent containing plugins            |
-| `major`       | `boolean` | `false` | Include major version bumps (otherwise minor/patch only) |
-| `interactive` | `boolean` | `false` | Step through updates interactively                       |
-| `dryRun`      | `boolean` | `false` | Show updates without writing                             |
+| Option   | Type      | Default | Description                                              |
+| -------- | --------- | ------- | -------------------------------------------------------- |
+| `path`   | `string`  | `'.'`   | Plugin directory or parent containing plugins            |
+| `major`  | `boolean` | `false` | Include major version bumps (otherwise minor/patch only) |
+| `dryRun` | `boolean` | `false` | Show updates without writing                             |
 
 Plugins are detected by `metalsmith-` prefix when scanning a parent
 directory.
