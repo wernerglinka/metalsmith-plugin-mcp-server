@@ -71,7 +71,7 @@ Desktop config.
 | Tool                | What it does                                                                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `plugin-scaffold`   | Generate a complete plugin (src/, test/, package.json, README.md, CLAUDE.md, GitHub workflows). Use only for new plugins in an empty directory.        |
-| `validate`          | Check an existing plugin against 17 quality checks (structure, tests, docs, package shape, native methods, marketing language, hardcoded values, etc.) |
+| `validate`          | Check an existing plugin against 18 quality checks (structure, tests, docs, package shape, native methods, marketing language, hardcoded values, etc.) |
 | `audit-plugin`      | Validation + lint + tests + coverage in one health report                                                                                              |
 | `configs`           | Generate config files (biome.json, .release-it.json, .editorconfig, .gitignore)                                                                        |
 | `show-template`     | Display a canonical config template (release-it, package-scripts, biome, etc.)                                                                         |
@@ -119,14 +119,6 @@ is respected. Each check lives in its own file under
 [`src/tools/validate/checks/`](src/tools/validate/checks/) and is
 described in [docs/tools.md](docs/tools.md#available-checks).
 
-## Plugin types
-
-The scaffold supports the three common plugin shapes:
-
-- **Processor** — transforms file contents (markdown rendering, image optimization)
-- **Transformer** — reshapes file metadata or structure (permalinks, collections)
-- **Validator** — checks files against rules (HTML validation, link checking)
-
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). Before any commit:
@@ -155,4 +147,4 @@ MIT © Werner Glinka
 [license-badge]: https://img.shields.io/github/license/wernerglinka/metalsmith-plugin-mcp-server
 [license-url]: LICENSE
 [coverage-badge]: https://img.shields.io/badge/test%20coverage-100.0%25-brightgreen
-[coverage-url]: https://github.com/wernerglinka/metalsmith-plugin-mcp-server/actions/workflows/test.yml
+[coverage-url]: https://github.com/wernerglinka/metalsmith-plugin-mcp-server/actions/workflows/ci.yml

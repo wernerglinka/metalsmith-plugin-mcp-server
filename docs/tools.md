@@ -63,8 +63,9 @@ Generates:
 
 What each `features` value adds to the scaffold:
 
-- **`async-processing`** — batch processing with configurable batch sizes,
-  promise-based file iteration, error handling, progress tracking.
+- **`async-processing`** — a placeholder async processor
+  (`src/processors/async.js`) that runs per file when `async: true`,
+  plus the `async` and `batchSize` options.
 - **`background-processing`** — a lazy worker-thread pool
   (`src/workers/pool.js`) and a placeholder worker entry
   (`src/workers/worker.js`), created and terminated by the plugin entry.
