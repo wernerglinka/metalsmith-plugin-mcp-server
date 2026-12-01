@@ -17,7 +17,11 @@
   "author": "Werner Glinka <werner@glinka.co>",
   "type": "module",
   "exports": "./src/index.js",
-  "files": ["src/**/*.js", "LICENSE", "README.md"],
+  "files": [
+    "src/**/*.js",
+    "LICENSE",
+    "README.md"
+  ],
   "scripts": {
     "changelog": "auto-changelog -u --commit-limit false --ignore-commit-pattern '^((dev|chore|ci):|Release)'",
     "test": "node --test --test-timeout=15000 'test/**/*.test.js'",

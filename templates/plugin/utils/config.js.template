@@ -1,14 +1,17 @@
 /**
  * Configuration Utilities for Metalsmith Plugins
- * 
+ *
  * This file provides utilities for handling plugin configuration:
  * - Deep merging of configuration objects
  * - File pattern matching using Metalsmith's native methods
  * - Option validation and normalization
- * 
+ *
  * Philosophy: Use Metalsmith's built-in capabilities and local utility functions
  * instead of external dependencies to keep plugins lightweight.
  */
+
+// Prefix for error messages thrown from this module
+const PLUGIN_NAME = '{{ pluginName }}';
 
 // No external imports needed - we use Metalsmith's built-in match() method for file patterns
 
@@ -46,14 +49,14 @@ const deepMerge = (target, source) => {
  */
 export function normalizeOptions(options) {
   const normalized = { ...options };
-  
+
   // Ensure pattern is an array. A user can override the default with an
   // invalid value (e.g. `pattern: null`); reject it with a clear error
   // rather than passing garbage to metalsmith.match() downstream.
   if (typeof normalized.pattern === 'string') {
     normalized.pattern = [normalized.pattern];
   } else if (!Array.isArray(normalized.pattern)) {
-    throw new Error('{{pluginName}}: "pattern" option must be a string or an array of strings');
+    throw new Error(`${PLUGIN_NAME}: "pattern" option must be a string or an array of strings`);
   }
 
   // Ensure ignore is an array (it's guaranteed to exist from defaults)
@@ -62,20 +65,20 @@ export function normalizeOptions(options) {
   } else if (!Array.isArray(normalized.ignore)) {
     normalized.ignore = [];
   }
-  
+
   return normalized;
 }
 
 /**
  * Get files that match patterns and are not ignored
- * 
+ *
  * Uses Metalsmith's built-in match() method instead of external glob libraries.
  * This approach:
  * - Leverages Metalsmith's native file matching capabilities
- * - Eliminates external dependencies 
+ * - Eliminates external dependencies
  * - Ensures consistent behavior with other Metalsmith plugins
  * - Supports all glob patterns that Metalsmith supports
- * 
+ *
  * @param {Object} files - Metalsmith files object (all files in the build)
  * @param {Object} options - Normalized options with pattern and ignore arrays
  * @param {Object} metalsmith - Metalsmith instance (needed for match method)
@@ -83,7 +86,7 @@ export function normalizeOptions(options) {
  */
 export function validateFiles(files, options, metalsmith) {
   const { pattern, ignore } = options;
-  const allFiles = Object.keys(files);  // Get all file paths in the build
+  const allFiles = Object.keys(files); // Get all file paths in the build
 
   // Use Metalsmith's native match method to find files matching our patterns
   // This supports glob patterns like '**/*.md', 'src/*.js', etc.
@@ -96,9 +99,9 @@ export function validateFiles(files, options, metalsmith) {
 
   // Find files that match ignore patterns
   const ignoredFiles = metalsmith.match(ignore, allFiles);
-  
+
   // Return matched files minus ignored files
-  return matchedFiles.filter(filename => !ignoredFiles.includes(filename));
+  return matchedFiles.filter((filename) => !ignoredFiles.includes(filename));
 }
 
 // Export deepMerge for use in main plugin file

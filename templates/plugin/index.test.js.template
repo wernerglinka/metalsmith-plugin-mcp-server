@@ -26,152 +26,127 @@ describe('{{ pluginName }}', () => {
 
   describe('basic functionality', () => {
     it('should process files with default options', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}())
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          assert.equal(typeof files, 'object');
-          assert.ok(Object.keys(files).length > 0);
-          done();
-        });
+      metalsmith.use({{ functionName }}()).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        assert.equal(typeof files, 'object');
+        assert.ok(Object.keys(files).length > 0);
+        done();
+      });
     });
 
     it('should handle empty file set', (_t, done) => {
       metalsmith = Metalsmith(path.join(__dirname, 'fixtures', 'empty'));
 
-      metalsmith
-        .use({{ functionName }}())
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          assert.equal(typeof files, 'object');
-          done();
-        });
+      metalsmith.use({{ functionName }}()).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        assert.equal(typeof files, 'object');
+        done();
+      });
     });
   });
 
   describe('options', () => {
     it('should accept pattern option', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          pattern: '**/*.html'
-        }))
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          const htmlFiles = Object.keys(files).filter((f) => f.endsWith('.html'));
-          assert.ok(htmlFiles.length > 0);
-          done();
-        });
+      const plugin = {{ functionName }}({
+        pattern: '**/*.html'
+      });
+
+      metalsmith.use(plugin).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        const htmlFiles = Object.keys(files).filter((f) => f.endsWith('.html'));
+        assert.ok(htmlFiles.length > 0);
+        done();
+      });
     });
 
     it('should accept ignore option', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          ignore: ['**/ignore/**']
-        }))
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          const ignoredFiles = Object.keys(files).filter((f) => f.includes('ignore/'));
-          assert.equal(ignoredFiles.length, 0);
-          done();
-        });
+      const plugin = {{ functionName }}({
+        ignore: ['**/ignore/**']
+      });
+
+      metalsmith.use(plugin).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        const ignoredFiles = Object.keys(files).filter((f) => f.includes('ignore/'));
+        assert.equal(ignoredFiles.length, 0);
+        done();
+      });
     });
 
     it('should accept array patterns', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          pattern: ['**/*.html', '**/*.md']
-        }))
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          const matchedFiles = Object.keys(files).filter(
-            (f) => f.endsWith('.html') || f.endsWith('.md')
-          );
-          assert.ok(matchedFiles.length > 0);
-          done();
-        });
+      const plugin = {{ functionName }}({
+        pattern: ['**/*.html', '**/*.md']
+      });
+
+      metalsmith.use(plugin).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        const matchedFiles = Object.keys(files).filter((f) => f.endsWith('.html') || f.endsWith('.md'));
+        assert.ok(matchedFiles.length > 0);
+        done();
+      });
     });
   });
-
-{% if hasProgressiveLoading %}
-  describe('progressive loading', () => {
-    it('should process files with progressive loading enabled', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          progressive: true,
-          quality: 80
-        }))
-        .build((err) => {
-          if (err) {
-            return done(err);
-          }
-          // TODO: Add assertions for progressive loading
-          done();
-        });
-    });
-  });
-{% endif %}
-
 {% if hasBackgroundProcessing %}
+
   describe('background processing', () => {
     it('should process files concurrently', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          concurrent: true,
-          workers: 2
-        }))
-        .build((err) => {
-          if (err) {
-            return done(err);
-          }
-          // TODO: Add assertions for concurrent processing
-          done();
-        });
+      const plugin = {{ functionName }}({
+        concurrent: true,
+        workers: 2
+      });
+
+      metalsmith.use(plugin).build((err) => {
+        if (err) {
+          return done(err);
+        }
+        // TODO: Add assertions for concurrent processing
+        done();
+      });
     });
   });
 {% endif %}
-
 {% if hasMetadataGeneration %}
+
   describe('metadata generation', () => {
     it('should generate metadata for processed files', (_t, done) => {
       const metadataKey = '_test';
 
-      metalsmith
-        .use({{ functionName }}({
-          metadata: true,
-          metadataKey
-        }))
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          const filesWithMetadata = Object.values(files).filter((f) => f[metadataKey]);
-          assert.ok(filesWithMetadata.length > 0);
-          done();
-        });
+      const plugin = {{ functionName }}({
+        metadata: true,
+        metadataKey
+      });
+
+      metalsmith.use(plugin).build((err, files) => {
+        if (err) {
+          return done(err);
+        }
+        const filesWithMetadata = Object.values(files).filter((f) => f[metadataKey]);
+        assert.ok(filesWithMetadata.length > 0);
+        done();
+      });
     });
   });
 {% endif %}
 
   describe('error handling', () => {
     it('should handle invalid options gracefully', (_t, done) => {
-      metalsmith
-        .use({{ functionName }}({
-          pattern: null
-        }))
-        .build((err) => {
-          assert.ok(err instanceof Error);
-          done();
-        });
+      const plugin = {{ functionName }}({
+        pattern: null
+      });
+
+      metalsmith.use(plugin).build((err) => {
+        assert.ok(err instanceof Error);
+        done();
+      });
     });
   });
 

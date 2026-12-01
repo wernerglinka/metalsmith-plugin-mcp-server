@@ -155,6 +155,7 @@ export async function pluginScaffoldTool(args) {
     // These variables will be substituted into template files using {{variableName}} syntax
     const templateData = {
       pluginName: name, // Full plugin name
+      name, // Alias used by CLAUDE.md.template, which install-claude-md also renders
       pluginNameShort: name.replace('metalsmith-', ''), // Short name without metalsmith prefix
       features, // Array of selected features
       functionName: toCamelCase(name.replace('metalsmith-', '')), // camelCase function name
@@ -335,7 +336,7 @@ async function copyTemplates(pluginPath, data) {
   );
 
   // Copy GitHub workflow files
-  await copyGitHubWorkflows(pluginPath, data);
+  await copyGitHubWorkflows(pluginPath);
 
   // Make scripts executable
   await fs.chmod(path.join(pluginPath, 'scripts/release.sh'), 0o755);
@@ -352,7 +353,7 @@ async function copyTemplates(pluginPath, data) {
  * Plus a Dependabot config under .github/dependabot.yml for weekly npm and
  * github-actions updates.
  */
-async function copyGitHubWorkflows(pluginPath, data) {
+async function copyGitHubWorkflows(pluginPath) {
   const workflowsDir = path.join(__dirname, '../../templates/workflows');
   const githubDir = path.join(__dirname, '../../templates/github');
   const targetWorkflowsDir = path.join(pluginPath, '.github/workflows');
@@ -360,25 +361,20 @@ async function copyGitHubWorkflows(pluginPath, data) {
 
   await fs.mkdir(targetWorkflowsDir, { recursive: true });
 
-  await copyTemplate(path.join(workflowsDir, 'test.yml.template'), path.join(targetWorkflowsDir, 'test.yml'), data);
+  // Workflow and Dependabot files are copied verbatim, never rendered:
+  // GitHub's own `${{ ... }}` expressions use the same delimiters as
+  // Nunjucks and would be evaluated away (e.g. `${{ matrix.node-version }}`
+  // becomes `$NaN`).
+  const staticFiles = [
+    [path.join(workflowsDir, 'test.yml.template'), path.join(targetWorkflowsDir, 'test.yml')],
+    [path.join(workflowsDir, 'test-matrix.yml.template'), path.join(targetWorkflowsDir, 'test-matrix.yml')],
+    [path.join(workflowsDir, 'claude-code.yml.template'), path.join(targetWorkflowsDir, 'claude-code.yml')],
+    [path.join(githubDir, 'dependabot.yml.template'), path.join(targetGithubDir, 'dependabot.yml')]
+  ];
 
-  await copyTemplate(
-    path.join(workflowsDir, 'test-matrix.yml.template'),
-    path.join(targetWorkflowsDir, 'test-matrix.yml'),
-    data
-  );
-
-  await copyTemplate(
-    path.join(workflowsDir, 'claude-code.yml.template'),
-    path.join(targetWorkflowsDir, 'claude-code.yml'),
-    data
-  );
-
-  await copyTemplate(
-    path.join(githubDir, 'dependabot.yml.template'),
-    path.join(targetGithubDir, 'dependabot.yml'),
-    data
-  );
+  for (const [source, target] of staticFiles) {
+    await fs.copyFile(source, target);
+  }
 }
 
 /**

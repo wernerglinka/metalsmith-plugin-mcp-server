@@ -851,7 +851,7 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
 
 /**
  * Update dependencies in Metalsmith plugin(s)
- * Uses npm-check-updates to check and update dependencies
+ * Uses npm outdated to find updates and npm install to apply them
  * @param {string} path - Path to plugin directory or parent directory containing plugins
  * @param {boolean} install - Auto-install updates after applying them
  * @param {boolean} test - Run tests after installing updates

@@ -29,9 +29,11 @@ import Metalsmith from 'metalsmith';
 import {{ functionName }} from '{{ pluginName }}';
 
 Metalsmith(import.meta.dirname)
-  .use({{ functionName }}({
-    // options
-  }))
+  .use(
+    {{ functionName }}({
+      // options
+    })
+  )
   .build((err) => {
     if (err) throw err;
   });
@@ -39,10 +41,10 @@ Metalsmith(import.meta.dirname)
 
 ## Options
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
+| Option    | Type                 | Default  | Description                                                        |
+| --------- | -------------------- | -------- | ------------------------------------------------------------------ |
 | `pattern` | `string \| string[]` | `'**/*'` | Pattern to match files. Uses Metalsmith's native pattern matching. |
-| `ignore` | `string \| string[]` | `[]` | Patterns to ignore files. |
+| `ignore`  | `string \| string[]` | `[]`     | Patterns to ignore files.                                          |
 
 ## How It Works
 
@@ -77,16 +79,18 @@ import {{ functionName }} from '{{ pluginName }}';
 Metalsmith(import.meta.dirname)
   .source('./src')
   .destination('./build')
-  .use({{ functionName }}({
-    pattern: ['**/*.html', '**/*.md'],
-    ignore: ['drafts/**/*']
-  }))
+  .use(
+    {{ functionName }}({
+      pattern: ['**/*.html', '**/*.md'],
+      ignore: ['drafts/**/*']
+    })
+  )
   .build((err) => {
     if (err) throw err;
   });
 ```
-
 {% if hasAsyncProcessing %}
+
 ### Async Processing
 
 This plugin supports asynchronous processing for improved performance:
@@ -96,10 +100,12 @@ import Metalsmith from 'metalsmith';
 import {{ functionName }} from '{{ pluginName }}';
 
 Metalsmith(import.meta.dirname)
-  .use({{ functionName }}({
-    async: true,
-    batchSize: 5
-  }))
+  .use(
+    {{ functionName }}({
+      async: true,
+      batchSize: 5
+    })
+  )
   .build((err) => {
     if (err) throw err;
   });
@@ -152,8 +158,9 @@ This plugin includes professional GitHub workflows for automated quality assuran
 ### Coverage Badges
 
 Coverage badges are automatically updated by the test workflow. The badge color changes based on coverage percentage:
+
 - 90%+ = bright green
-- 80-89% = green  
+- 80-89% = green
 - 70-79% = yellow-green
 - 60-69% = yellow
 - 50-59% = orange
@@ -181,6 +188,7 @@ npm run release:major  # Breaking changes (1.2.3 → 2.0.0)
 Since release notes are auto-generated from commit messages, write detailed commits that clearly explain what changed and why:
 
 **Good Examples:**
+
 ```bash
 feat: add HTML attribute minification support
 
@@ -213,11 +221,13 @@ docs: update usage examples with new API patterns
 ```
 
 **Commit Message Format:**
+
 - **type**: Brief description (50 chars or less)
 - **body**: Detailed explanation with bullet points
 - **footer**: Issue references and breaking change notices
 
 **Commit Types:**
+
 - `feat:` New features or enhancements
 - `fix:` Bug fixes
 - `docs:` Documentation updates
@@ -227,6 +237,7 @@ docs: update usage examples with new API patterns
 - `build:` Build system or dependency changes
 
 **Why This Matters:**
+
 - Each commit message becomes a release note entry
 - Users see exactly what changed and the impact
 - Links to issues/PRs are preserved in GitHub releases

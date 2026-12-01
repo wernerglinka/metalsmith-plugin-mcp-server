@@ -3,10 +3,14 @@ import { describe, it, beforeEach, afterEach } from 'node:test';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { pluginScaffoldTool } from '../src/tools/plugin-scaffold.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const tmpDir = path.join(__dirname, 'tmp');
+const execFileAsync = promisify(execFile);
+const biomeBin = path.join(__dirname, '..', 'node_modules', '.bin', 'biome');
 
 describe('plugin-scaffold tool', function () {
   beforeEach(async function () {
@@ -336,5 +340,52 @@ describe('plugin-scaffold tool', function () {
     // Importing proves the file still parses and the payload never ran.
     await import(entryPath);
     assert.equal(globalThis.__injected, undefined);
+  });
+
+  it('should keep GitHub expressions intact in workflow files', async function () {
+    const pluginName = 'metalsmith-workflow-expressions';
+    const result = await pluginScaffoldTool({ name: pluginName, description: 'A test plugin', outputPath: tmpDir });
+
+    assert.notEqual(result.isError, true);
+
+    const workflows = path.join(tmpDir, pluginName, '.github/workflows');
+    const matrix = await fs.readFile(path.join(workflows, 'test-matrix.yml'), 'utf-8');
+    const tests = await fs.readFile(path.join(workflows, 'test.yml'), 'utf-8');
+    const claude = await fs.readFile(path.join(workflows, 'claude-code.yml'), 'utf-8');
+
+    assert.ok(matrix.includes('node-version: ${{ matrix.node-version }}'));
+    assert.ok(tests.includes('${{ steps.coverage.outputs.coverage }}'));
+    assert.ok(tests.includes('GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}'));
+    assert.ok(claude.includes('anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}'));
+  });
+
+  it('should name the plugin in the generated CLAUDE.md', async function () {
+    const pluginName = 'metalsmith-claude-md-name';
+    await pluginScaffoldTool({ name: pluginName, description: 'A test plugin', outputPath: tmpDir });
+
+    const claudeMd = await fs.readFile(path.join(tmpDir, pluginName, 'CLAUDE.md'), 'utf-8');
+    assert.ok(claudeMd.startsWith(`# ${pluginName} - Development Context`));
+    assert.ok(claudeMd.includes('- **async-processing** — batch processing with configurable batch sizes\n'));
+  });
+
+  it('should produce output that passes its own lint check for every feature set', async function () {
+    const allFeatures = ['async-processing', 'background-processing', 'metadata-generation'];
+    const cases = [];
+    for (let mask = 0; mask < 8; mask++) {
+      cases.push({ name: `metalsmith-lint-${mask}`, features: allFeatures.filter((_f, i) => mask & (1 << i)) });
+    }
+    // Formatting depends on line length, so cover a long name too.
+    cases.push({ name: 'metalsmith-a-rather-long-plugin-name-for-line-width', features: allFeatures });
+
+    for (const { name, features } of cases) {
+      const result = await pluginScaffoldTool({ name, description: 'A test plugin', features, outputPath: tmpDir });
+      assert.notEqual(result.isError, true);
+
+      try {
+        await execFileAsync(biomeBin, ['check', '--error-on-warnings', '.'], { cwd: path.join(tmpDir, name) });
+      } catch (error) {
+        assert.fail(`biome check failed for features [${features.join(', ')}]:\n${error.stdout}${error.stderr}`);
+      }
+    }
   });
 });

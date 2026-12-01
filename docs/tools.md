@@ -19,7 +19,7 @@ The server exposes ten MCP tools. The CLI adds one more
 | [`get-template`](#get-template)           | Retrieve a specific template file verbatim                 |
 | [`install-claude-md`](#install-claude-md) | Add or smart-merge a CLAUDE.md into an existing plugin     |
 | [`diff-template`](#diff-template)         | Detect drift between a plugin and the current scaffold     |
-| [`update-deps`](#update-deps)             | Update dependencies via npm-check-updates                  |
+| [`update-deps`](#update-deps)             | Update dependencies via `npm outdated` and `npm install`   |
 
 ---
 
@@ -309,7 +309,8 @@ Filter values accept either form:
 ## update-deps
 
 Update dependencies in a single plugin or every plugin in a parent
-directory using `npm-check-updates`.
+directory. Uses `npm outdated` to find updates and `npm install` to apply
+them, so no extra tooling is required.
 
 ```js
 await mcp.call('update-deps', {

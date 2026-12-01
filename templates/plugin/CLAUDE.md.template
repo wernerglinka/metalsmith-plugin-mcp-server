@@ -143,23 +143,21 @@ find. But default to reading.
 
 ## Plugin features
 
-{%- if features.length > 0 %}
-
+{% if features.length > 0 %}
 This plugin is scaffolded with:
 
-{%- if features.includes('async-processing') %}
+{% if features.includes('async-processing') %}
 - **async-processing** — batch processing with configurable batch sizes
-{%- endif %}
-{%- if features.includes('background-processing') %}
+{% endif %}
+{% if features.includes('background-processing') %}
 - **background-processing** — worker thread support for CPU-intensive work
-{%- endif %}
-{%- if features.includes('metadata-generation') %}
+{% endif %}
+{% if features.includes('metadata-generation') %}
 - **metadata-generation** — automatic metadata extraction and enrichment
-{%- endif %}
-{%- else %}
-
+{% endif %}
+{% else %}
 This plugin uses standard synchronous processing.
-{%- endif %}
+{% endif %}
 
 ## Tooling
 

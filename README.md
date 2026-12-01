@@ -79,7 +79,7 @@ Desktop config.
 | `get-template`      | Retrieve a specific template file verbatim                                                                                                             |
 | `install-claude-md` | Add or smart-merge a CLAUDE.md into an existing plugin                                                                                                 |
 | `diff-template`     | Detect drift between a plugin and the current scaffold templates                                                                                       |
-| `update-deps`       | Update dependencies via npm-check-updates                                                                                                              |
+| `update-deps`       | Update dependencies via `npm outdated` and `npm install`                                                                                               |
 
 The CLI adds `batch-audit` for processing every plugin in a directory.
 

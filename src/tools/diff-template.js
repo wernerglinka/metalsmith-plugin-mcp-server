@@ -50,18 +50,20 @@ const TEMPLATE_MANIFEST = [
   { template: 'plugin/utils/config.js.template', target: 'src/utils/config.js', kind: 'structural' },
   { template: 'plugin/index.test.js.template', target: 'test/index.test.js', kind: 'content' },
   { template: 'plugin/scripts/release.sh.template', target: 'scripts/release.sh', kind: 'structural' },
-  { template: 'plugin/docs/THEORY.md.template', target: 'docs/THEORY.md', kind: 'content' },
-  { template: 'workflows/test.yml.template', target: '.github/workflows/test.yml', kind: 'structural' },
-  { template: 'workflows/test-matrix.yml.template', target: '.github/workflows/test-matrix.yml', kind: 'structural' },
-  { template: 'workflows/claude-code.yml.template', target: '.github/workflows/claude-code.yml', kind: 'structural' },
-  { template: 'github/dependabot.yml.template', target: '.github/dependabot.yml', kind: 'structural' }
+  { template: 'plugin/docs/THEORY.md.template', target: 'docs/THEORY.md', kind: 'content' }
 ];
 
 const STATIC_CONFIG_MANIFEST = [
   { source: 'configs/biome.json.template', target: 'biome.json' },
   { source: 'configs/.editorconfig.template', target: '.editorconfig' },
   { source: 'configs/.gitignore.template', target: '.gitignore' },
-  { source: 'configs/release-it.json.template', target: '.release-it.json' }
+  { source: 'configs/release-it.json.template', target: '.release-it.json' },
+  // Workflows are static too: their `${{ ... }}` GitHub expressions must
+  // not pass through Nunjucks.
+  { source: 'workflows/test.yml.template', target: '.github/workflows/test.yml' },
+  { source: 'workflows/test-matrix.yml.template', target: '.github/workflows/test-matrix.yml' },
+  { source: 'workflows/claude-code.yml.template', target: '.github/workflows/claude-code.yml' },
+  { source: 'github/dependabot.yml.template', target: '.github/dependabot.yml' }
 ];
 
 /**

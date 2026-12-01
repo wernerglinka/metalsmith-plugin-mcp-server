@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import nunjucks from 'nunjucks';
+import { render } from '../utils/render.js';
 import { sanitizePath } from '../utils/path-security.js';
 import { smartMergeClaudeMd } from '../utils/claude-md-merge.js';
 
@@ -66,12 +66,6 @@ export async function installClaudeMdTool(args) {
     const templatePath = path.join(__dirname, '../../templates/plugin/CLAUDE.md.template');
     const templateContent = await fs.readFile(templatePath, 'utf8');
 
-    // Configure Nunjucks
-    const env = new nunjucks.Environment(new nunjucks.FileSystemLoader(path.join(__dirname, '../../templates')), {
-      autoescape: false,
-      throwOnUndefined: false
-    });
-
     // Template variables
     const templateVars = {
       name: pluginName,
@@ -84,7 +78,8 @@ export async function installClaudeMdTool(args) {
     };
 
     // Render the template
-    const newContent = env.renderString(templateContent, templateVars);
+    // Shared renderer, so this output matches what plugin-scaffold writes.
+    const newContent = render(templateContent, templateVars);
 
     const claudeFilePath = path.join(targetPath, 'CLAUDE.md');
 
