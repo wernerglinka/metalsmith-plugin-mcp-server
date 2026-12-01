@@ -82,6 +82,13 @@ describe('single source of truth for configs', () => {
     assert.ok(text.includes(await fs.readFile(path.join(pluginPath, 'scripts/release.sh'), 'utf-8')));
   });
 
+  it('the scaffolded release script forwards every flag to release-it', async () => {
+    // A script that drops --dry-run turns a rehearsal into a real release.
+    const script = await fs.readFile(path.join(pluginPath, 'scripts/release.sh'), 'utf8');
+    assert.ok(script.includes('npx release-it "$RELEASE_TYPE" "$@"'));
+    assert.equal(script, await fs.readFile(path.join(rootDir, 'scripts/release.sh'), 'utf8'));
+  });
+
   it('the CLI configs command honors --configs', async () => {
     const outDir = path.join(tmpDir, 'cli-configs');
     await promisify(execFile)(process.execPath, [cliPath, 'configs', outDir, '--configs=release-it']);

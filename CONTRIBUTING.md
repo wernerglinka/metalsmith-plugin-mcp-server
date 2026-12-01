@@ -113,7 +113,15 @@ Project maintainers are responsible for clarifying standards and are expected to
 
 2. **Make Changes**: Keep changes focused and atomic. Each commit should represent one logical change.
 
-3. **Write Tests**: Add tests for new functionality and ensure existing tests pass.
+3. **Write Tests**: Add tests for new functionality and ensure existing tests pass. Use a real Metalsmith instance against a temporary directory; do not mock Metalsmith.
+
+   Before committing, run the same checks the pre-commit hook and CI run:
+
+   ```bash
+   npm run lint
+   npm run format
+   npm test
+   ```
 
 4. **Commit**: Write clear, concise commit messages:
 
@@ -204,8 +212,11 @@ All contributions must include appropriate tests:
 Run server tests with:
 
 ```bash
-npm test
+npm test           # unit tests plus end-to-end tests of the server and the CLI
+npm run test:mcp   # smoke scripts that call the server through a real MCP client
 ```
+
+A change to a tool usually touches its implementation in `src/tools/`, its schema in `src/index.js`, its command in `src/cli.js`, its tests, and the docs in `docs/`. Keep them in step in the same change.
 
 ### Testing New Template Commands
 

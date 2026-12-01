@@ -12,7 +12,7 @@ The easiest way to test the MCP server is using the CLI interface:
 # Show help and available commands
 npx metalsmith-plugin-mcp-server --help
 
-# Create a test plugin (description is now required)
+# Create a test plugin (name and description are required)
 npx metalsmith-plugin-mcp-server scaffold test-plugin "A test plugin for validation" ./test-output
 
 # Validate the created plugin (structure-based)
@@ -21,8 +21,9 @@ npx metalsmith-plugin-mcp-server validate ./test-output/test-plugin
 # Test functional validation (runs tests and coverage)
 npx metalsmith-plugin-mcp-server validate ./test-output/test-plugin --functional
 
-# Generate config files
+# Generate config files (existing files are never overwritten)
 npx metalsmith-plugin-mcp-server configs ./test-output/test-plugin
+npx metalsmith-plugin-mcp-server configs ./some-empty-dir --configs=biome,release-it
 
 # Test template commands
 npx metalsmith-plugin-mcp-server list-templates
@@ -175,7 +176,10 @@ echo '{"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "co
 
 ## Method 3: Using the Test Scripts
 
-We've provided convenient test scripts in the `scripts/` directory:
+The `scripts/` directory holds smoke scripts that start the server and
+call it through the MCP SDK's own client, in a temporary directory. Each
+exits non-zero when the tool reports an error or the expected files are
+missing.
 
 ### Run All Tests
 
@@ -251,20 +255,16 @@ Ask Claude something like:
 
 Claude should be able to use the plugin-scaffold tool to generate a complete plugin structure.
 
-## Method 5: Using with Claude API/CLI
+## Method 5: Claude Code
 
-If you're using the Claude API or CLI, you can configure the MCP server:
+Register the server with Claude Code, then ask for a plugin as above:
 
 ```bash
-# Start the MCP server
-node src/index.js &
-MCP_PID=$!
+# Published version
+claude mcp add metalsmith-plugin npx "metalsmith-plugin-mcp-server@latest" "server"
 
-# Use with Claude CLI (if available)
-claude --mcp-server "metalsmith-plugin-server" "Create a Metalsmith plugin for image optimization"
-
-# Clean up
-kill $MCP_PID
+# Local checkout
+claude mcp add metalsmith-plugin-dev node /path/to/metalsmith-plugin-mcp-server/src/index.js
 ```
 
 ## Expected Output
@@ -290,17 +290,17 @@ When tools run successfully, you should see:
 ### Config Generation Success
 
 - ✅ Modern configuration files created
-- ✅ Biome config (lint + format), .editorconfig, .gitignore, .release-it.json
+- ✅ Biome config (lint + format), .editorconfig and .gitignore by default; .release-it.json on request
 - ✅ No overwriting of existing files
 
 ## Troubleshooting
 
 ### Common Issues
 
-1. **"Duplicate export" errors**: Make sure there are no conflicting exports in utility files
-2. **"Cannot find module" errors**: Run `npm install` to install dependencies
-3. **Template rendering errors**: Check that all template files exist in the templates/ directory
-4. **Permission errors**: Ensure the output directories are writable
+1. **"Cannot find module" errors**: Run `npm install` to install dependencies
+2. **Template rendering errors**: Check that all template files exist in the templates/ directory
+3. **Permission errors**: Ensure the output directories are writable
+4. **"Unknown option" from the CLI**: flags are checked strictly; run `help` for the accepted ones
 
 ### Debug Mode
 
@@ -350,7 +350,7 @@ EOF
 # Test dry run (preview changes)
 npx metalsmith-plugin-mcp-server install-claude-md --dry-run
 
-# Test smart merge (should preserve custom content)
+# Test smart merge (should preserve custom content; asks for confirmation in a terminal)
 npx metalsmith-plugin-mcp-server install-claude-md
 
 # Verify content was preserved and MCP section was added
@@ -402,7 +402,7 @@ npm test
 node -e "import('./src/index.js').then(m => console.log('ESM works:', typeof m.default))"
 
 # Verify it's also usable from CommonJS (Node 22+ require(esm))
-node -e "const plugin = require('./src/index.js'); console.log('CJS works:', typeof plugin)"
+node -e "const plugin = require('./src/index.js').default; console.log('CJS works:', typeof plugin)"
 ```
 
 ## Development Testing

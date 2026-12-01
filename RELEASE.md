@@ -53,11 +53,14 @@ Use a secure shell script to handle token management:
 
 #### 2. Secure Shell Script (scripts/release.sh)
 
-The shell script handles GitHub token securely without exposing it in package.json:
+The shell script handles the GitHub token without exposing it in package.json. Its essential steps (see [scripts/release.sh](scripts/release.sh) for the full script):
 
 ```bash
 #!/bin/bash
 set -e
+
+RELEASE_TYPE=$1   # patch, minor or major; validated by the script
+shift
 
 # Check GitHub CLI authentication
 if ! gh auth status >/dev/null 2>&1; then
@@ -65,12 +68,18 @@ if ! gh auth status >/dev/null 2>&1; then
     exit 1
 fi
 
-# Set the GitHub token securely
+# Rebase onto the remote first, so the final push cannot be rejected
+git pull --rebase origin "$(git rev-parse --abbrev-ref HEAD)"
+
+# Set the GitHub token for this process only
+unset GITHUB_TOKEN
 export GH_TOKEN="$(gh auth token)"
 
-# Run release-it with the specified type
-npx release-it "$@"
+# Run release-it; every remaining argument (--ci, --dry-run) is passed through
+npx release-it "$RELEASE_TYPE" "$@"
 ```
+
+Scaffolded plugins get the same script.
 
 #### 3. Release-it Configuration (.release-it.json)
 
@@ -96,6 +105,10 @@ npx release-it "$@"
   }
 }
 ```
+
+`"npm": { "publish": false }` is deliberate. The release creates the commit, the tag and the GitHub release; publishing to npm stays a manual `npm publish` afterwards.
+
+In this repository `releaseName` spells out the package name. The scaffold's version uses release-it's `${name}` variable, so the same file works unchanged in every plugin.
 
 ## How It Works
 
@@ -123,6 +136,12 @@ npx release-it "$@"
    - Creates git commit and tag
    - Pushes to GitHub
    - **Creates GitHub release automatically** (this is what was failing before)
+
+5. **Publish to npm by hand**
+
+   ```bash
+   npm publish
+   ```
 
 ### Why GH_TOKEN Instead of GITHUB_TOKEN?
 
@@ -182,7 +201,7 @@ gh auth status
 **Check these:**
 
 1. Is GitHub CLI authenticated? Run `gh auth status`
-2. Is the token being set? Run `gh auth token` to verify you have a token
+2. Is a token available? `gh auth status` should report a logged-in account
 3. Check .release-it.json has `"github": { "release": true, "tokenRef": "GH_TOKEN" }`
 
 ### Issue: Permission denied when creating release
@@ -215,16 +234,15 @@ Test without actually creating a release:
 ### Verify Token is Available
 
 ```bash
-# This should output your GitHub token (redacted)
-gh auth token
+# Reports the account and scopes without printing the token
+gh auth status
 ```
 
 ## What Happens During a Release
 
-1. **Pre-checks** (`before:init`)
-   - Runs tests
-   - Runs linting
-   - Ensures GitHub CLI is installed and authenticated
+1. **Pre-checks**
+   - The script checks GitHub CLI authentication and rebases onto the remote
+   - `before:init` runs linting and tests
 
 2. **Version bump**
    - Updates version in package.json
@@ -258,11 +276,8 @@ DEBUG=release-it:* ./scripts/release.sh patch
 ### Check Token Manually
 
 ```bash
-# Get token
-gh auth token
-
-# Test GitHub API access
-curl -H "Authorization: token $(gh auth token)" https://api.github.com/user
+# Test GitHub API access with the stored token, without printing it
+gh api user --jq .login
 ```
 
 ### Reset GitHub CLI Authentication

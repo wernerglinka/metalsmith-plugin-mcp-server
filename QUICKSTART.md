@@ -4,8 +4,6 @@
 
 The fastest way to use the MCP server is with npx:
 
-> **New in v1.0.0**: Phase 1 Foundation complete with comprehensive audit tools, batch operations, and pre-release validation hooks. Standardized quality workflows for all plugin development.
-
 ```bash
 # Show version information
 npx metalsmith-plugin-mcp-server version
@@ -13,7 +11,7 @@ npx metalsmith-plugin-mcp-server version
 # Show available commands
 npx metalsmith-plugin-mcp-server --help
 
-# Create a new plugin (description is now required)
+# Create a new plugin (name and description are required)
 npx metalsmith-plugin-mcp-server scaffold my-plugin "Transforms content using custom processing rules"
 
 # Validate an existing plugin (structure-based)
@@ -31,8 +29,11 @@ npx metalsmith-plugin-mcp-server audit ./my-plugin --fix
 # Audit multiple plugins in a directory
 npx metalsmith-plugin-mcp-server batch-audit ./plugins
 
-# Generate configuration files
+# Generate configuration files (biome.json, .editorconfig, .gitignore)
 npx metalsmith-plugin-mcp-server configs ./my-plugin
+
+# Generate a chosen subset, e.g. only .release-it.json
+npx metalsmith-plugin-mcp-server configs ./my-plugin --configs=release-it
 
 # Show all available templates
 npx metalsmith-plugin-mcp-server list-templates
@@ -106,7 +107,8 @@ npm install
 ### 2. Test All Tools
 
 ```bash
-npm run test:mcp
+npm test           # unit and end-to-end tests
+npm run test:mcp   # smoke scripts that call the server through a real MCP client
 ```
 
 ### 3. Test Individual Tools
@@ -148,7 +150,7 @@ echo '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}' | node src/index.js
 ### Create a Plugin
 
 ```bash
-echo '{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "plugin-scaffold", "arguments": {"name": "metalsmith-my-plugin", "features": ["async-processing"]}}}' | node src/index.js
+echo '{"jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": {"name": "plugin-scaffold", "arguments": {"name": "metalsmith-my-plugin", "description": "Processes markdown files", "features": ["async-processing"], "outputPath": "./test-output"}}}' | node src/index.js
 ```
 
 ## 🤖 Using with Claude
@@ -227,8 +229,12 @@ npx metalsmith-plugin-mcp-server server
 # Or if installed locally
 node src/index.js
 
-# Use with Claude API/CLI
-# (Implementation depends on your Claude setup)
+```
+
+For Claude Code, register the server once:
+
+```bash
+claude mcp add metalsmith-plugin npx "metalsmith-plugin-mcp-server@latest" "server"
 ```
 
 ## 📝 What You Can Ask Claude
@@ -345,7 +351,7 @@ Use this before any release to ensure your plugin meets quality standards.
 - Unified Biome config for linting and formatting
 - .editorconfig with consistent editor settings
 - .gitignore with common patterns
-- Release automation setup
+- .release-it.json when requested with `--configs=release-it`
 
 ## 🛠️ Troubleshooting
 
@@ -354,6 +360,6 @@ If you encounter issues:
 1. **Check dependencies**: `npm install`
 2. **Verify server starts**: `node src/index.js` (should wait for input)
 3. **Check file permissions**: Ensure output directories are writable
-4. **Enable debug**: `DEBUG=metalsmith:* node src/index.js`
+4. **Read the server's log**: it writes diagnostics to stderr, `node src/index.js 2>server.log`
 
 For detailed troubleshooting, see [TESTING.md](./TESTING.md).
