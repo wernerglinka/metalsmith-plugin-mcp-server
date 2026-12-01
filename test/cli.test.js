@@ -3,6 +3,7 @@
  * stderr captured separately.
  */
 
+import './helpers/unsigned-git.js';
 import { strict as assert } from 'node:assert';
 import { after, before, describe, it } from 'node:test';
 import { promises as fs } from 'node:fs';

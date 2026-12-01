@@ -24,6 +24,7 @@ import { copyTemplate } from '../utils/template.js';
 import { generatePluginStructure } from '../utils/structure.js';
 import { sanitizePath } from '../utils/path-security.js';
 import { authorName, resolveAuthor } from '../utils/user-config.js';
+import { runCommand } from '../utils/run-command.js';
 
 // Get the directory containing this file (needed for finding templates)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -475,23 +476,27 @@ async function generateConfigs(pluginPath) {
   }
 }
 
+/** Limit for each git step. Signing a commit can wait on the user's approval. */
+const GIT_TIMEOUT_MS = 60_000;
+
 /**
- * Initialize git repository
+ * Initialize a git repository with an initial commit. Optional: a failure
+ * is reported on stderr and the scaffold still succeeds. Each step is
+ * bounded, so a commit that waits on a locked signing agent cannot hang
+ * the tool.
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @returns {Promise<void>}
  */
 async function initGitRepo(pluginPath) {
-  // Use execFile (no shell) rather than exec so arguments are passed
-  // directly to git and never interpreted by a shell.
-  const { execFile } = await import('node:child_process');
-  const { promisify } = await import('node:util');
-  const execFileAsync = promisify(execFile);
+  const steps = [['init'], ['add', '.'], ['commit', '-m', 'Initial commit']];
 
-  try {
-    await execFileAsync('git', ['init'], { cwd: pluginPath });
-    await execFileAsync('git', ['add', '.'], { cwd: pluginPath });
-    await execFileAsync('git', ['commit', '-m', 'Initial commit'], { cwd: pluginPath });
-  } catch (error) {
-    // Git init is optional, don't fail if it doesn't work
-    console.error('Failed to initialize git repository:', error.message);
+  for (const gitArgs of steps) {
+    const { success, stderr } = await runCommand('git', gitArgs, pluginPath, { timeoutMs: GIT_TIMEOUT_MS });
+    if (!success) {
+      console.error(`Git setup stopped at "git ${gitArgs[0]}": ${stderr.trim()}`);
+      return;
+    }
   }
 }
 

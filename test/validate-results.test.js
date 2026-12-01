@@ -91,6 +91,42 @@ describe('validation results', () => {
     assert.ok(combined.results.passed.includes(verdict));
   });
 
+  it('does not mistake ordinary code for hardcoded locale values', async () => {
+    const source = [
+      "export const swap = (text) => text.replace(/(a)(b)/, '$2$1');",
+      'const language = options.language; // length of the list is 100%',
+      "const text = await readFile(file, 'utf-8'); // charset is detected",
+      'const digits = /\\d{1,300}/;',
+      'export const lengths = { en: 2 };'
+    ].join('\n');
+    await fs.writeFile(path.join(tmpDir, 'src/clean.js'), source);
+    const { results } = await validatePlugin({ path: tmpDir, checks: ['hardcoded-values', 'i18n-readiness'] });
+    await fs.rm(path.join(tmpDir, 'src/clean.js'));
+    assert.deepEqual(results.warnings, []);
+  });
+
+  it('still reports real hardcoded locale values', async () => {
+    const source = [
+      'const html = \'<html lang="en"><meta charset="utf-8">\';',
+      "const style = 'width: 320px';",
+      "const price = '$19.99';",
+      "const total = '1,000 files';"
+    ].join('\n');
+    await fs.writeFile(path.join(tmpDir, 'src/dirty.js'), source);
+    const { results } = await validatePlugin({ path: tmpDir, checks: ['hardcoded-values', 'i18n-readiness'] });
+    await fs.rm(path.join(tmpDir, 'src/dirty.js'));
+    const warnings = results.warnings.join('\n');
+    for (const expected of [
+      'Hardcoded language',
+      'Hardcoded charset',
+      'CSS dimensions',
+      'currency',
+      'number formatting'
+    ]) {
+      assert.ok(warnings.includes(expected), `missing: ${expected}\n${warnings}`);
+    }
+  });
+
   it('does not recommend adding a dependency for hand-written helpers', async () => {
     await fs.writeFile(path.join(tmpDir, 'src/helpers.js'), 'export const get = (o, k) => o[k];\n');
     const { results } = await validatePlugin({ path: tmpDir, checks: ['performance-patterns'] });

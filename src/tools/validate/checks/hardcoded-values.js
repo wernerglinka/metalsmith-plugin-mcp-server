@@ -10,11 +10,14 @@ const HARDCODED_PATTERNS = [
     message: 'Hardcoded viewport meta tag - should be configurable option'
   },
   {
-    pattern: /charset.*utf-8/i,
+    // A charset declaration in generated markup, not every mention of utf-8
+    pattern: /charset\s*=\s*[\\'"]*utf-8/i,
     message: 'Hardcoded charset - consider making configurable'
   },
   {
-    pattern: /lang.*en(-US)?/,
+    // An assignment such as lang="en" or language: 'en-US', not any line
+    // that happens to contain both "lang" and "en" ("language", "length")
+    pattern: /\blang(?:uage)?\s*[:=]\s*[\\'"`]+en(?:-[A-Z]{2})?\b/,
     message: 'Hardcoded language - should support internationalization'
   },
   {
@@ -22,7 +25,9 @@ const HARDCODED_PATTERNS = [
     message: 'Hardcoded English text for reading time - prevents internationalization'
   },
   {
-    pattern: /\b\d{2,4}\s*px\b|\b\d{1,3}%\b/,
+    // Pixel sizes inside string literals; bare percentages are too common
+    // in comments and messages to be a signal
+    pattern: /['"`][^'"`\n]*\b\d{2,4}px\b/,
     message: 'Hardcoded CSS dimensions - consider making configurable'
   }
 ];

@@ -1,3 +1,4 @@
+import './helpers/unsigned-git.js';
 import { strict as assert } from 'node:assert';
 import { describe, it, before, after } from 'node:test';
 import { promises as fs } from 'node:fs';

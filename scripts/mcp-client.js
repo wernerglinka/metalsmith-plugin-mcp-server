@@ -25,7 +25,15 @@ export async function smokeTest(title, fn) {
   console.log(`${title}\n`);
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-smoke-'));
   const client = new Client({ name: 'smoke-test', version: '1.0.0' });
-  const transport = new StdioClientTransport({ command: process.execPath, args: [serverPath], stderr: 'ignore' });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [serverPath],
+    // Scaffolded test plugins live in a temp directory; their initial commit
+    // does not need a signature, and asking the signing agent for one would
+    // make the smoke test wait for approval.
+    env: { ...process.env, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'commit.gpgsign', GIT_CONFIG_VALUE_0: 'false' },
+    stderr: 'ignore'
+  });
 
   /**
    * Call a tool and return its text; throws when the tool reports an error.

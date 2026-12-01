@@ -10,8 +10,10 @@ const ENGLISH_ONLY_PATTERNS = [
 
 const LOCALE_PATTERNS = [
   { pattern: /MM\/DD\/YYYY|DD\/MM\/YYYY/, message: 'Hardcoded date format - use configurable format or ISO dates' },
-  { pattern: /\$\d+|\d+\s*USD/, message: 'Hardcoded currency format' },
-  { pattern: /\d{1,3},\d{3}/, message: 'Hardcoded number formatting (US style)' }
+  // A price such as $19.99, not a `$1` capture-group reference in a replace string
+  { pattern: /\$\d+[.,]\d{2}\b|\b\d+\s*USD\b/, message: 'Hardcoded currency format' },
+  // A grouped number inside a string literal, not a regex quantifier such as {1,300}
+  { pattern: /['"`][^'"`\n{]*\b\d{1,3},\d{3}\b/, message: 'Hardcoded number formatting (US style)' }
 ];
 
 export async function checkI18nReadiness(pluginPath, results) {

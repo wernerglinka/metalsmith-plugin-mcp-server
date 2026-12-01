@@ -3,6 +3,7 @@
  * server over stdio, so schemas, annotations and dispatch are all covered.
  */
 
+import './helpers/unsigned-git.js';
 import { strict as assert } from 'node:assert';
 import { after, before, describe, it } from 'node:test';
 import { promises as fs } from 'node:fs';
@@ -43,6 +44,8 @@ describe('MCP server', () => {
       new StdioClientTransport({
         command: process.execPath,
         args: [path.join(rootDir, 'src/index.js')],
+        // The transport passes on only a short list of variables by default.
+        env: { ...process.env },
         stderr: 'ignore'
       })
     );

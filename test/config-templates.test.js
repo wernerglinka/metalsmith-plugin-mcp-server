@@ -1,3 +1,4 @@
+import './helpers/unsigned-git.js';
 import { strict as assert } from 'node:assert';
 import { execFile } from 'node:child_process';
 import { promises as fs } from 'node:fs';
