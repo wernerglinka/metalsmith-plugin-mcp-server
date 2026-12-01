@@ -1,8 +1,8 @@
 import { promises as fs } from 'node:fs';
 import { glob } from 'node:fs/promises';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
 import { sanitizePath } from '../../utils/path-security.js';
+import { runCommand as run } from '../../utils/run-command.js';
 
 const DEFAULT_CONFIG = {
   rules: {
@@ -164,47 +164,34 @@ export async function readPluginSource(pluginPath) {
   return { entry, all: parts.join('\n') };
 }
 
+/**
+ * Run a command for a functional check and summarise the outcome.
+ *
+ * @param {string} command - Executable to run
+ * @param {string[]} args - Arguments
+ * @param {string} cwd - Working directory
+ * @returns {Promise<{success: boolean, error: string, summary: string, output: string, stderr: string}>}
+ */
 export async function runCommand(command, args, cwd) {
-  return new Promise((resolve) => {
-    const child = spawn(command, args, { cwd, stdio: 'pipe', timeout: 60000 });
-    let stdout = '';
-    let stderr = '';
+  const { success, code, stdout, stderr, timedOut } = await run(command, args, cwd);
 
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
+  if (timedOut) {
+    return { success: false, error: stderr, summary: '', output: stdout, stderr };
+  }
 
-    const timeout = setTimeout(() => {
-      child.kill('SIGTERM');
-      resolve({ success: false, error: 'Command timed out after 60 seconds', summary: '' });
-    }, 60000);
-
-    child.on('exit', (code) => {
-      clearTimeout(timeout);
-      const success = code === 0;
-      let summary = '';
-      if (success) {
-        const testPattern = /(\d+)\s+passing|(\d+)\s+tests?\s+passed/i;
-        const match = stdout.match(testPattern) || stderr.match(testPattern);
-        summary = match ? `${match[1] || match[2]} tests passed` : 'completed successfully';
-      }
-      resolve({
-        success,
-        error: success ? '' : stderr || stdout || `Command failed with code ${code}`,
-        summary,
-        output: stdout,
-        stderr
-      });
-    });
-
-    child.on('error', (error) => {
-      clearTimeout(timeout);
-      resolve({ success: false, error: error.message, summary: '' });
-    });
-  });
+  let summary = '';
+  if (success) {
+    const testPattern = /(\d+)\s+passing|(\d+)\s+tests?\s+passed/i;
+    const match = stdout.match(testPattern) || stderr.match(testPattern);
+    summary = match ? `${match[1] || match[2]} tests passed` : 'completed successfully';
+  }
+  return {
+    success,
+    error: success ? '' : stderr || stdout || `Command failed with code ${code}`,
+    summary,
+    output: stdout,
+    stderr
+  };
 }
 
 /**

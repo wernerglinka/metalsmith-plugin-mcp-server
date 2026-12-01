@@ -25,7 +25,7 @@ import { z } from 'zod';
 chalk.level = 0;
 
 import { pluginScaffoldTool } from './tools/plugin-scaffold.js';
-import { validatePluginTool } from './tools/validate-plugin.js';
+import { CHECK_NAMES, DEFAULT_CHECKS, validatePluginTool } from './tools/validate-plugin.js';
 import { generateConfigsTool } from './tools/generate-configs.js';
 import { updateDepsTool } from './tools/update-deps.js';
 import { showTemplateTool } from './tools/show-template.js';
@@ -52,54 +52,23 @@ try {
 }
 
 const server = new McpServer({
-  name: '@metalsmith/mcp-server',
+  name: 'metalsmith-plugin-mcp-server',
   version: serverVersion
 });
 
-// Default check set for the `validate` tool. Kept here so the dispatcher
-// in src/tools/validate-plugin.js doesn't have to repeat it.
-const DEFAULT_VALIDATE_CHECKS = [
-  'structure',
-  'tests',
-  'docs',
-  'package-json',
-  'release-notes',
-  'jsdoc',
-  'performance',
-  'security',
-  'metalsmith-patterns',
-  'marketing-language',
-  'module-consistency',
-  'hardcoded-values',
-  'performance-patterns',
-  'i18n-readiness',
-  'theory-doc'
-];
-
-const VALIDATE_CHECK_NAMES = [
-  'structure',
-  'tests',
-  'docs',
-  'package-json',
-  'release-notes',
-  'biome',
-  'coverage',
-  'jsdoc',
-  'performance',
-  'security',
-  'integration',
-  'metalsmith-patterns',
-  'marketing-language',
-  'module-consistency',
-  'hardcoded-values',
-  'performance-patterns',
-  'i18n-readiness',
-  'theory-doc'
-];
+/**
+ * Tool annotations: hints that let a client tell tools that only read from
+ * tools that write files or run the plugin's own scripts. None of the tools
+ * reach beyond the local machine except update-deps, which queries and
+ * installs from the npm registry.
+ */
+const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
+const WRITES_FILES = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 
 server.registerTool(
   'plugin-scaffold',
   {
+    annotations: { title: 'Scaffold plugin', ...WRITES_FILES },
     description:
       "Scaffold a complete Metalsmith plugin (src/, test/, package.json, README.md, CLAUDE.md, GitHub workflows). Use only for NEW plugins in an empty directory — never against an existing project. Pass the user's exact plugin name (do not add a `metalsmith-` prefix); both name and description are required.",
     inputSchema: {
@@ -130,12 +99,14 @@ server.registerTool(
 server.registerTool(
   'validate',
   {
-    description: 'Check an existing Metalsmith plugin against quality standards.',
+    annotations: { title: 'Validate plugin', ...WRITES_FILES },
+    description:
+      "Check an existing Metalsmith plugin against quality standards. Read-only unless functional is set, which runs the plugin's test and coverage scripts.",
     inputSchema: {
       path: z.string().describe('Path to the plugin directory'),
       checks: z
-        .array(z.enum(VALIDATE_CHECK_NAMES))
-        .default(DEFAULT_VALIDATE_CHECKS)
+        .array(z.enum(CHECK_NAMES))
+        .default(DEFAULT_CHECKS)
         .describe('Specific checks to perform. Use metalsmith-patterns for plugin-specific validations.'),
       functional: z
         .boolean()
@@ -149,6 +120,7 @@ server.registerTool(
 server.registerTool(
   'configs',
   {
+    annotations: { title: 'Generate config files', ...WRITES_FILES, idempotentHint: true },
     description: 'Generate configuration files following enhanced standards.',
     inputSchema: {
       outputPath: z.string().default('.').describe('Path where configs will be created'),
@@ -164,6 +136,7 @@ server.registerTool(
 server.registerTool(
   'show-template',
   {
+    annotations: { title: 'Show config template', ...READ_ONLY },
     description: 'Display a recommended configuration template for Metalsmith plugins.',
     inputSchema: {
       template: z
@@ -177,6 +150,7 @@ server.registerTool(
 server.registerTool(
   'list-templates',
   {
+    annotations: { title: 'List templates', ...READ_ONLY },
     description:
       'List every template the server can hand back via get-template. Call this before guessing a template name.'
   },
@@ -186,6 +160,7 @@ server.registerTool(
 server.registerTool(
   'get-template',
   {
+    annotations: { title: 'Get template', ...READ_ONLY },
     description:
       'Retrieve the exact content of a specific template file. Run list-templates first to see available names. Use these templates verbatim instead of improvising.',
     inputSchema: {
@@ -198,6 +173,13 @@ server.registerTool(
 server.registerTool(
   'install-claude-md',
   {
+    annotations: {
+      title: 'Install CLAUDE.md',
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false
+    },
     description:
       'Install a CLAUDE.md in an existing Metalsmith plugin. Smart-merges the MCP Server Integration section into any existing CLAUDE.md so user customizations survive.',
     inputSchema: {
@@ -212,6 +194,7 @@ server.registerTool(
 server.registerTool(
   'diff-template',
   {
+    annotations: { title: 'Diff against scaffold', ...READ_ONLY },
     description:
       'Diff a plugin against the current scaffold templates. Reports which files match, are missing, or have drifted (with unified diff snippets). Use to keep aging plugins in sync with the latest scaffold.',
     inputSchema: {
@@ -230,12 +213,14 @@ server.registerTool(
 server.registerTool(
   'update-deps',
   {
+    annotations: { title: 'Update dependencies', readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description:
       'Update dependencies in Metalsmith plugin(s) using npm outdated and npm install. Unless dryRun is set, this runs npm install in the target, which executes package lifecycle scripts; only run it against a plugin you trust.',
     inputSchema: {
       path: z.string().default('.').describe('Plugin directory or parent containing plugins'),
       major: z.boolean().default(false).describe('Include major version updates (default: minor/patch only)'),
-      dryRun: z.boolean().default(false).describe('Show what would be updated without making changes')
+      dryRun: z.boolean().default(false).describe('Show what would be updated without making changes'),
+      test: z.boolean().default(false).describe("Run the plugin's tests after a successful update")
     }
   },
   (args) => updateDepsTool(args)
@@ -244,6 +229,7 @@ server.registerTool(
 server.registerTool(
   'audit-plugin',
   {
+    annotations: { title: 'Audit plugin', ...WRITES_FILES },
     description:
       "Run a comprehensive plugin audit (validation + lint + tests + coverage) and return a health report. Executes the plugin's own npm scripts (lint, format, test, coverage), so only run it against a plugin you trust.",
     inputSchema: {

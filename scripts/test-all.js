@@ -2,7 +2,7 @@
 
 /**
  * Run all MCP server tests
- * This script tests all four tools in sequence
+ * Runs the smoke scripts for scaffold, validate and configs in sequence
  */
 
 import { spawn } from 'node:child_process';

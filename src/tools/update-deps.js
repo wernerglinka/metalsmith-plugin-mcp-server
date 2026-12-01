@@ -1,8 +1,12 @@
 import { promises as fs } from 'node:fs';
-import { spawn } from 'node:child_process';
 import path from 'node:path';
 import chalk from 'chalk';
 import { sanitizePath } from '../utils/path-security.js';
+import { findPluginDirectories, readPackageJson } from '../utils/plugin-discovery.js';
+import { runCommand } from '../utils/run-command.js';
+
+/** npm installs and test suites can be slow; allow five minutes each. */
+const NPM_TIMEOUT_MS = 300_000;
 
 /**
  * Update dependencies using npm's built-in commands
@@ -10,12 +14,11 @@ import { sanitizePath } from '../utils/path-security.js';
  * @param {string} args.path - Plugin directory path or parent directory
  * @param {boolean} args.major - Include major version updates
  * @param {boolean} args.dryRun - Show what would be updated without making changes
- * @param {boolean} args.install - Auto-install updates after applying them
- * @param {boolean} args.test - Run tests after installing updates
+ * @param {boolean} args.test - Run the plugin's tests after a successful update
  * @returns {Promise<Object>} Tool response
  */
 export async function updateDepsTool(args) {
-  const { path: userPath = '.', major = false, dryRun = false, install = false, test = false } = args;
+  const { path: userPath = '.', major = false, dryRun = false, test = false } = args;
 
   // Sanitize the target path to prevent traversal attacks
   const targetPath = sanitizePath(userPath, process.cwd());
@@ -42,16 +45,10 @@ export async function updateDepsTool(args) {
       const result = await updatePluginDeps(pluginPath, { major, dryRun });
       results.push(result);
 
-      // Auto-install if requested and updates were successful
-      if (install && result.success && result.hasUpdates && !dryRun) {
-        const installResult = await runNpmInstall(pluginPath);
-        result.installResult = installResult;
-
-        // Run tests if requested and install was successful
-        if (test && installResult.success) {
-          const testResult = await runTests(pluginPath);
-          result.testResult = testResult;
-        }
+      // The update itself runs `npm install <pkg>@<version>`, so node_modules
+      // and the lockfile are already current; tests can run straight away.
+      if (test && result.success && result.hasUpdates && !dryRun) {
+        result.testResult = await runTests(pluginPath);
       }
     }
 
@@ -80,138 +77,54 @@ export async function updateDepsTool(args) {
 }
 
 /**
- * Find plugin directories to process
+ * Find plugin directories to process.
+ *
+ * A directory with a named package.json is treated as the single target,
+ * whatever it is called: the user pointed at it explicitly. Otherwise its
+ * immediate subdirectories are searched for Metalsmith plugins.
+ *
+ * @param {string} targetPath - Plugin directory or parent of plugins
+ * @returns {Promise<string[]>} Plugin directories
  */
 async function findPlugins(targetPath) {
-  const plugins = [];
-
+  let stats;
   try {
-    const stats = await fs.stat(targetPath);
-
-    if (stats.isDirectory()) {
-      // Check if this directory has a package.json (single plugin)
-      try {
-        await fs.access(path.join(targetPath, 'package.json'));
-
-        // Check if it's a metalsmith plugin or any plugin with package.json
-        const packageJson = JSON.parse(await fs.readFile(path.join(targetPath, 'package.json'), 'utf-8'));
-        if (packageJson.name) {
-          // If user explicitly targets a directory with package.json, treat it as a single plugin
-          // regardless of whether it follows metalsmith naming conventions
-          plugins.push(targetPath);
-          // IMPORTANT: Return early here - don't look for subdirectories
-          return plugins;
-        } else {
-          // No name in package.json, look for subdirectories
-          const subdirs = await findPluginSubdirectories(targetPath);
-          plugins.push(...subdirs);
-        }
-      } catch {
-        // No package.json, look for plugin subdirectories
-        const subdirs = await findPluginSubdirectories(targetPath);
-        plugins.push(...subdirs);
-      }
-    }
+    stats = await fs.stat(targetPath);
   } catch {
     throw new Error(`Cannot access path: ${targetPath}`);
   }
-
-  return plugins;
-}
-
-/**
- * Find plugin subdirectories in a parent directory
- */
-async function findPluginSubdirectories(parentPath) {
-  const plugins = [];
-
-  // Directories to exclude from plugin search
-  const excludedDirs = ['node_modules', '.git', 'coverage', 'dist', 'build', 'lib', '.next', '.nuxt', 'tmp', 'temp'];
-
-  try {
-    const entries = await fs.readdir(parentPath, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (entry.isDirectory() && !excludedDirs.includes(entry.name) && !entry.name.startsWith('.')) {
-        const pluginPath = path.join(parentPath, entry.name);
-
-        try {
-          // Check if it has a package.json
-          await fs.access(path.join(pluginPath, 'package.json'));
-
-          // Check if it has a package.json with a name and looks like a metalsmith plugin
-          const packageJson = JSON.parse(await fs.readFile(path.join(pluginPath, 'package.json'), 'utf-8'));
-          if (packageJson.name && packageJson.name.startsWith('metalsmith-')) {
-            plugins.push(pluginPath);
-          }
-        } catch {
-          // Skip directories without package.json or that aren't metalsmith plugins
-        }
-      }
-    }
-  } catch {
-    throw new Error(`Cannot read directory: ${parentPath}`);
+  if (!stats.isDirectory()) {
+    return [];
   }
 
-  return plugins;
+  const pkg = await readPackageJson(targetPath);
+  if (pkg?.name) {
+    return [targetPath];
+  }
+  return findPluginDirectories(targetPath);
 }
 
 /**
  * Get outdated dependencies using npm outdated
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @returns {Promise<{success: boolean, outdated: Object, error: string|null}>}
  */
 async function getOutdatedDeps(pluginPath) {
-  return new Promise((resolve) => {
-    const child = spawn('npm', ['outdated', '--json'], {
-      cwd: pluginPath,
-      stdio: 'pipe'
-    });
-
-    let stdout = '';
-    let stderr = '';
-
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    child.on('exit', (code) => {
-      // npm outdated returns exit code 1 when there are outdated deps
-      // This is expected behavior, not an error
-      if (code === 0 || code === 1) {
-        try {
-          const outdated = stdout ? JSON.parse(stdout) : {};
-          resolve({
-            success: true,
-            outdated,
-            error: null
-          });
-        } catch (error) {
-          resolve({
-            success: false,
-            outdated: {},
-            error: `Failed to parse npm outdated output: ${error.message}`
-          });
-        }
-      } else {
-        resolve({
-          success: false,
-          outdated: {},
-          error: stderr || 'Failed to check outdated dependencies'
-        });
-      }
-    });
-
-    child.on('error', (error) => {
-      resolve({
-        success: false,
-        outdated: {},
-        error: error.message
-      });
-    });
+  const { code, stdout, stderr } = await runCommand('npm', ['outdated', '--json'], pluginPath, {
+    timeoutMs: NPM_TIMEOUT_MS
   });
+
+  // npm outdated exits 1 when it finds outdated dependencies; that is the
+  // expected result, not a failure.
+  if (code !== 0 && code !== 1) {
+    return { success: false, outdated: {}, error: stderr || 'Failed to check outdated dependencies' };
+  }
+  try {
+    return { success: true, outdated: stdout ? JSON.parse(stdout) : {}, error: null };
+  } catch (error) {
+    return { success: false, outdated: {}, error: `Failed to parse npm outdated output: ${error.message}` };
+  }
 }
 
 /**
@@ -326,122 +239,71 @@ async function updatePluginDeps(pluginPath, options) {
 }
 
 /**
- * Run npm update for specific packages
+ * How a dependency is currently declared in package.json.
+ *
+ * @param {string|undefined} range - Declared range, e.g. `^1.2.0`
+ * @returns {'exact'|'tilde'|'caret'} Save style to keep on update
  */
-async function runNpmUpdate(pluginPath, packages) {
-  return new Promise((resolve) => {
-    const args = ['install', ...packages, '--save-exact'];
-
-    const child = spawn('npm', args, {
-      cwd: pluginPath,
-      stdio: 'pipe'
-    });
-
-    let stdout = '';
-    let stderr = '';
-
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    child.on('exit', (code) => {
-      resolve({
-        success: code === 0,
-        output: stdout,
-        error: stderr
-      });
-    });
-
-    child.on('error', (error) => {
-      resolve({
-        success: false,
-        output: '',
-        error: error.message
-      });
-    });
-  });
+export function saveStyle(range) {
+  if (typeof range !== 'string') {
+    return 'caret';
+  }
+  if (range.startsWith('~')) {
+    return 'tilde';
+  }
+  return /^\d/.test(range) ? 'exact' : 'caret';
 }
 
+/** npm flags that reproduce each save style. */
+const SAVE_FLAGS = {
+  caret: ['--save-prefix=^'],
+  tilde: ['--save-prefix=~'],
+  exact: ['--save-exact']
+};
+
 /**
- * Run npm install in a plugin directory
+ * Install the given `name@version` specs, keeping the way each dependency
+ * is declared: `^1.2.0` becomes `^1.3.0`, `~1.2.0` becomes `~1.2.5`, and an
+ * exact pin stays an exact pin. npm takes one save style per run, so the
+ * specs are grouped by style.
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @param {string[]} packages - `name@version` specs
+ * @returns {Promise<{success: boolean, output: string, error: string}>}
  */
-async function runNpmInstall(pluginPath) {
-  return new Promise((resolve) => {
-    const child = spawn('npm', ['install'], {
-      cwd: pluginPath,
-      stdio: 'pipe'
-    });
+async function runNpmUpdate(pluginPath, packages) {
+  const pkg = (await readPackageJson(pluginPath)) || {};
+  const declared = { ...pkg.optionalDependencies, ...pkg.devDependencies, ...pkg.dependencies };
 
-    let stdout = '';
-    let stderr = '';
+  const groups = Object.groupBy(packages, (spec) => saveStyle(declared[spec.slice(0, spec.lastIndexOf('@'))]));
 
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    child.on('exit', (code) => {
-      resolve({
-        success: code === 0,
-        output: stdout,
-        error: stderr
-      });
-    });
-
-    child.on('error', (error) => {
-      resolve({
-        success: false,
-        output: '',
-        error: error.message
-      });
-    });
-  });
+  let output = '';
+  for (const [style, specs] of Object.entries(groups)) {
+    const { success, stdout, stderr } = await runCommand(
+      'npm',
+      ['install', ...specs, ...SAVE_FLAGS[style]],
+      pluginPath,
+      {
+        timeoutMs: NPM_TIMEOUT_MS
+      }
+    );
+    output += stdout;
+    if (!success) {
+      return { success: false, output, error: stderr };
+    }
+  }
+  return { success: true, output, error: '' };
 }
 
 /**
  * Run tests in a plugin directory
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @returns {Promise<{success: boolean, output: string, error: string}>}
  */
 async function runTests(pluginPath) {
-  return new Promise((resolve) => {
-    const child = spawn('npm', ['test'], {
-      cwd: pluginPath,
-      stdio: 'pipe'
-    });
-
-    let stdout = '';
-    let stderr = '';
-
-    child.stdout.on('data', (data) => {
-      stdout += data.toString();
-    });
-
-    child.stderr.on('data', (data) => {
-      stderr += data.toString();
-    });
-
-    child.on('exit', (code) => {
-      resolve({
-        success: code === 0,
-        output: stdout,
-        error: stderr
-      });
-    });
-
-    child.on('error', (error) => {
-      resolve({
-        success: false,
-        output: '',
-        error: error.message
-      });
-    });
-  });
+  const { success, stdout, stderr } = await runCommand('npm', ['test'], pluginPath, { timeoutMs: NPM_TIMEOUT_MS });
+  return { success, output: stdout, error: stderr };
 }
 
 /**
@@ -480,18 +342,6 @@ function generateUpdateReport(results) {
         lines.push(chalk.yellow('    (dry run - no changes made)'));
       }
 
-      // Show install results if available
-      if (result.installResult) {
-        if (result.installResult.success) {
-          lines.push(chalk.green('    ✓ Dependencies installed successfully'));
-        } else {
-          lines.push(chalk.red('    ✗ Failed to install dependencies'));
-          if (result.installResult.error) {
-            lines.push(chalk.red(`      ${result.installResult.error}`));
-          }
-        }
-      }
-
       // Show test results if available
       if (result.testResult) {
         if (result.testResult.success) {
@@ -528,28 +378,19 @@ function generateUpdateReport(results) {
 
   // Next steps
   if (withUpdates.length > 0) {
-    const hasAutoInstall = results.some((r) => r.installResult);
-    const hasAutoTest = results.some((r) => r.testResult);
     const hasDryRun = results.some((r) => r.dryRun);
+    const hasTestRun = results.some((r) => r.testResult);
 
-    if (!hasAutoInstall || !hasAutoTest || hasDryRun) {
+    if (hasDryRun) {
       lines.push(chalk.bold('Next steps:'));
-
-      if (hasDryRun) {
-        lines.push('• Run without --dry-run to apply updates');
-      } else {
-        lines.push('• Review the updates above');
-
-        if (!hasAutoInstall) {
-          lines.push('• Run `npm install` in plugins that were updated');
-        }
-
-        if (!hasAutoTest) {
-          lines.push('• Run tests in updated plugins to ensure compatibility');
-        }
-
-        lines.push('• Check for any breaking changes in major version updates');
+      lines.push('• Run without --dry-run to apply updates');
+    } else {
+      lines.push(chalk.bold('Next steps:'));
+      lines.push('• Review the updates above; package.json and the lockfile are already updated');
+      if (!hasTestRun) {
+        lines.push('• Run tests in updated plugins to ensure compatibility');
       }
+      lines.push('• Check for any breaking changes in major version updates');
     }
   }
 

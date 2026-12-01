@@ -1,7 +1,29 @@
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
 import { glob } from 'node:fs/promises';
+import { readLcovCoverage } from '../../../utils/lcov.js';
 import { resolveScriptContent } from '../utils.js';
+
+/**
+ * Line coverage from whichever report the plugin has: the lcov file that
+ * native `node --test` coverage writes (what the scaffold sets up), or the
+ * `coverage-summary.json` of c8/nyc.
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @returns {Promise<number|null>} Percentage, or null without a readable report
+ */
+async function readLineCoverage(pluginPath) {
+  const fromLcov = await readLcovCoverage(pluginPath);
+  if (fromLcov !== null) {
+    return fromLcov;
+  }
+  try {
+    const summary = JSON.parse(await fs.readFile(path.join(pluginPath, 'coverage/coverage-summary.json'), 'utf-8'));
+    return summary.total?.lines?.pct ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function checkCoverage(pluginPath, results, _functional = false, config) {
   try {
@@ -15,25 +37,17 @@ export async function checkCoverage(pluginPath, results, _functional = false, co
     if (coverageFiles.length > 0) {
       results.passed.push('✓ Coverage reports found');
 
-      try {
-        const summaryPath = path.join(pluginPath, 'coverage/coverage-summary.json');
-        const summary = JSON.parse(await fs.readFile(summaryPath, 'utf-8'));
-        const total = summary.total;
+      const coverage = await readLineCoverage(pluginPath);
+      if (coverage !== null) {
+        const threshold = config?.rules?.tests?.coverageThreshold || 80;
 
-        if (total) {
-          const coverage = total.lines.pct;
-          const threshold = config?.rules?.tests?.coverageThreshold || 80;
-
-          if (coverage >= 90) {
-            results.passed.push(`✓ Excellent test coverage: ${coverage}%`);
-          } else if (coverage >= threshold) {
-            results.passed.push(`✓ Good test coverage: ${coverage}%`);
-          } else {
-            results.warnings.push(`⚠ Low test coverage: ${coverage}% (threshold: ${threshold}%)`);
-          }
+        if (coverage >= 90) {
+          results.passed.push(`✓ Excellent test coverage: ${coverage}%`);
+        } else if (coverage >= threshold) {
+          results.passed.push(`✓ Good test coverage: ${coverage}%`);
+        } else {
+          results.warnings.push(`⚠ Low test coverage: ${coverage}% (threshold: ${threshold}%)`);
         }
-      } catch {
-        // no summary file
       }
     } else {
       if (isNewPlugin) {

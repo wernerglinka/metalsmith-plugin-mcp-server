@@ -49,11 +49,11 @@ npx metalsmith-plugin-mcp-server install-claude-md --dry-run
 # Update dependencies (minor and patch)
 npx metalsmith-plugin-mcp-server update-deps ./my-plugin
 
-# Update and install dependencies
-npx metalsmith-plugin-mcp-server update-deps ./my-plugin --install
+# Preview dependency updates without changing anything
+npx metalsmith-plugin-mcp-server update-deps ./my-plugin --dry-run
 
-# Update, install, and run tests
-npx metalsmith-plugin-mcp-server update-deps ./my-plugin --install --test
+# Update, then run tests
+npx metalsmith-plugin-mcp-server update-deps ./my-plugin --test
 ```
 
 ### Validation Configuration (Optional)

@@ -6,35 +6,25 @@
  */
 
 import { resolve, basename } from 'node:path';
-import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import chalk from 'chalk';
 import ora from 'ora';
-import { validatePluginTool } from './validate-plugin.js';
+import { validatePlugin } from './validate-plugin.js';
 import { sanitizePath } from '../utils/path-security.js';
+import { readLcovCoverage } from '../utils/lcov.js';
+import { runCommand } from '../utils/run-command.js';
+
+/** A plugin's lint, test and coverage scripts get five minutes each. */
+const SCRIPT_TIMEOUT_MS = 300_000;
 
 /**
- * Run a command and capture output
- * @param {string} command - Command to run
- * @param {string} cwd - Working directory
- * @returns {Object} Result with stdout, stderr, and success status
+ * Run one of the plugin's npm scripts.
+ *
+ * @param {string[]} npmArgs - Arguments for npm, e.g. `['run', 'lint']`
+ * @param {string} cwd - Plugin directory
+ * @returns {Promise<{success: boolean, stdout: string, stderr: string}>}
  */
-function runCommand(command, cwd) {
-  try {
-    const result = execSync(command, {
-      cwd,
-      encoding: 'utf8',
-      stdio: 'pipe'
-    });
-    return { stdout: result, stderr: '', success: true };
-  } catch (error) {
-    return {
-      stdout: error.stdout || '',
-      stderr: error.stderr || error.message,
-      success: false
-    };
-  }
-}
+const runNpm = (npmArgs, cwd) => runCommand('npm', npmArgs, cwd, { timeoutMs: SCRIPT_TIMEOUT_MS });
 
 /**
  * Check if a npm script exists
@@ -54,25 +44,6 @@ function hasScript(scriptName, pluginPath) {
   } catch {
     return false;
   }
-}
-
-/**
- * Extract validation score from output
- * @param {string} output - Validation output
- * @returns {number|null} Quality score percentage
- */
-function extractValidationScore(output) {
-  // Look for quality score patterns in validation output
-  const patterns = [/Quality score: (\d+)%/, /Score: (\d+)%/, /Overall: (\d+)%/, /✓ Passed: (\d+)% score/];
-
-  for (const pattern of patterns) {
-    const match = output.match(pattern);
-    if (match) {
-      return parseInt(match[1], 10);
-    }
-  }
-
-  return null;
 }
 
 /**
@@ -125,43 +96,6 @@ function extractTestStats(output) {
   }
 
   return stats;
-}
-
-/**
- * Read line coverage from a plugin's coverage/lcov.info file, if present.
- * The scaffold's coverage script writes lcov via
- * `--test-reporter=lcov --test-reporter-destination=coverage/lcov.info`,
- * so the file is the authoritative source — avoids fragile regex parsing
- * of the spec reporter's freeform table.
- *
- * Returns null when no lcov file exists or it has no executable lines.
- *
- * @param {string} pluginPath - Plugin directory
- * @returns {number|null} Line coverage percentage (0–100)
- */
-function readLcovCoverage(pluginPath) {
-  const lcovPath = resolve(pluginPath, 'coverage/lcov.info');
-  if (!existsSync(lcovPath)) {
-    return null;
-  }
-  try {
-    const content = readFileSync(lcovPath, 'utf8');
-    let totalLines = 0;
-    let hitLines = 0;
-    for (const line of content.split('\n')) {
-      if (line.startsWith('LF:')) {
-        totalLines += parseInt(line.slice(3), 10) || 0;
-      } else if (line.startsWith('LH:')) {
-        hitLines += parseInt(line.slice(3), 10) || 0;
-      }
-    }
-    if (totalLines === 0) {
-      return null;
-    }
-    return Math.round((hitLines / totalLines) * 10000) / 100;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -219,19 +153,11 @@ export async function auditPlugin(args) {
   // 1. Run validation
   const validationSpinner = ora('Running validation...').start();
   try {
-    const validationResult = await validatePluginTool({ path: pluginPath });
-    const validationText = validationResult.content[0].text;
-
-    results.validation.score = extractValidationScore(validationText);
-    results.validation.passed = results.validation.score >= 70;
-
-    if (results.validation.score !== null) {
-      validationSpinner.succeed(`Validation: ${results.validation.score}%`);
-    } else {
-      validationSpinner.warn('Validation: No score found');
-    }
+    const { score } = await validatePlugin({ path: pluginPath });
+    results.validation.score = score;
+    results.validation.passed = score >= 70;
+    validationSpinner.succeed(`Validation: ${score}%`);
   } catch {
-    // Validation failed
     validationSpinner.fail('Validation failed');
   }
 
@@ -241,8 +167,8 @@ export async function auditPlugin(args) {
     // Scaffolded plugins define `lint` as the writing variant and
     // `lint:check` as the read-only one. Without --fix, prefer the
     // read-only script so an audit never rewrites the plugin's files.
-    const lintCommand = args.fix || !hasScript('lint:check', pluginPath) ? 'npm run lint' : 'npm run lint:check';
-    const { success, stdout } = runCommand(lintCommand, pluginPath);
+    const lintScript = args.fix || !hasScript('lint:check', pluginPath) ? 'lint' : 'lint:check';
+    const { success, stdout } = await runNpm(['run', lintScript], pluginPath);
 
     results.linting.passed = success;
     results.linting.fixed = args.fix && stdout.includes('fixed');
@@ -257,8 +183,8 @@ export async function auditPlugin(args) {
   // 3. Check formatting
   if (hasScript('format:check', pluginPath) || hasScript('format', pluginPath)) {
     const formatSpinner = ora('Checking formatting...').start();
-    const formatCommand = args.fix ? 'npm run format' : 'npm run format:check';
-    const { success } = runCommand(formatCommand, pluginPath);
+    const formatScript = args.fix ? 'format' : 'format:check';
+    const { success } = await runNpm(['run', formatScript], pluginPath);
 
     results.formatting.passed = success;
     results.formatting.fixed = args.fix;
@@ -273,7 +199,7 @@ export async function auditPlugin(args) {
   // 4. Run tests
   if (hasScript('test', pluginPath)) {
     const testSpinner = ora('Running tests...').start();
-    const { success, stdout } = runCommand('npm test', pluginPath);
+    const { success, stdout } = await runNpm(['test'], pluginPath);
 
     results.tests.passed = success;
     results.tests.stats = extractTestStats(stdout);
@@ -290,11 +216,11 @@ export async function auditPlugin(args) {
   // 5. Check coverage
   if (hasScript('test:coverage', pluginPath) || hasScript('coverage', pluginPath)) {
     const coverageSpinner = ora('Checking coverage...').start();
-    const coverageCommand = hasScript('test:coverage', pluginPath) ? 'npm run test:coverage' : 'npm run coverage';
-    const { stdout } = runCommand(coverageCommand, pluginPath);
+    const coverageScript = hasScript('test:coverage', pluginPath) ? 'test:coverage' : 'coverage';
+    const { stdout } = await runNpm(['run', coverageScript], pluginPath);
 
     // Prefer the lcov file the scaffold writes; fall back to regex.
-    results.coverage.percentage = readLcovCoverage(pluginPath) ?? extractCoverage(stdout);
+    results.coverage.percentage = (await readLcovCoverage(pluginPath)) ?? extractCoverage(stdout);
     results.coverage.passed = results.coverage.percentage >= 80;
 
     if (results.coverage.percentage !== null) {

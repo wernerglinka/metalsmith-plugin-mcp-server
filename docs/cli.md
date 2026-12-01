@@ -30,12 +30,16 @@ npx metalsmith-plugin-mcp-server <command> [args]
 | `list-templates`                                    | List all retrievable templates                     |
 | `get-template <name>`                               | Print a template's content                         |
 | `install-claude-md [path] [--replace] [--dry-run]`  | Install or merge CLAUDE.md                         |
-| `update-deps [path] [--major] [--install] [--test]` | Update dependencies                                |
+| `update-deps [path] [--major] [--test] [--dry-run]` | Update dependencies                                |
 | `diff-template [path] [--templates=a,b]`            | Diff plugin against current scaffold               |
 
 Most commands run in **guided mode** if you omit required parameters —
 they'll prompt you. **Expert mode** is positional: pass everything on
 the command line.
+
+Results are written to stdout and errors and progress to stderr, so
+output can be redirected: `validate . > report.txt`,
+`audit . --output=json > audit.json`.
 
 ## scaffold
 
@@ -120,7 +124,10 @@ npx metalsmith-plugin-mcp-server batch-audit ./plugins --fix
 npx metalsmith-plugin-mcp-server batch-audit ./plugins --output=json
 ```
 
-`--fix` applies automatic lint and format fixes. See
+`--fix` applies automatic lint and format fixes. Progress is written to
+stderr and the report to stdout, so `--output=json > report.json`
+produces a clean file. Each of the plugin's scripts is stopped after
+five minutes. See
 [tools.md → audit-plugin](tools.md#audit-plugin) for the scoring
 formula and health-label thresholds.
 
@@ -173,8 +180,10 @@ npx metalsmith-plugin-mcp-server install-claude-md --dry-run
 npx metalsmith-plugin-mcp-server install-claude-md --replace
 ```
 
-See [tools.md → install-claude-md](tools.md#install-claude-md) for the
-merge algorithm.
+The CLI runs the same code as the MCP tool. In a terminal it asks before
+merging into an existing file; without a TTY (scripts, AI assistants) it
+proceeds. See [tools.md → install-claude-md](tools.md#install-claude-md)
+for the merge algorithm.
 
 ## update-deps
 
@@ -187,15 +196,23 @@ npx metalsmith-plugin-mcp-server update-deps ./my-plugin
 # Include major versions
 npx metalsmith-plugin-mcp-server update-deps ./my-plugin --major
 
-# Update, install, and run tests in one go
-npx metalsmith-plugin-mcp-server update-deps ./my-plugin --install --test
+# Update, then run the plugin's tests
+npx metalsmith-plugin-mcp-server update-deps ./my-plugin --test
+
+# Show what would change without touching anything
+npx metalsmith-plugin-mcp-server update-deps ./my-plugin --dry-run
 
 # Process every plugin in a directory
-npx metalsmith-plugin-mcp-server update-deps ./plugins --install --test
+npx metalsmith-plugin-mcp-server update-deps ./plugins --test
 ```
 
 By default only minor/patch updates are applied — pass `--major` for
-breaking changes. See [tools.md → update-deps](tools.md#update-deps).
+breaking changes. Each update runs `npm install <name>@<version>`, so
+`package.json`, the lockfile and `node_modules` are all current when the
+command finishes. The way a dependency is declared is kept: `^1.2.0`
+becomes `^1.3.0`, `~1.2.0` stays a tilde range, and an exact pin stays
+exact. `--install` is still accepted but no longer does anything. See
+[tools.md → update-deps](tools.md#update-deps).
 
 ## diff-template
 

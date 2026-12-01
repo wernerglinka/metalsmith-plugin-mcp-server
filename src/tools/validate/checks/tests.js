@@ -1,9 +1,10 @@
 import { promises as fs } from 'node:fs';
 import { glob } from 'node:fs/promises';
 import path from 'node:path';
+import { readLcovCoverage } from '../../../utils/lcov.js';
 import { runCommand } from '../utils.js';
 
-export async function checkTests(pluginPath, results, functional = false) {
+export async function checkTests(pluginPath, results, functional = false, config = undefined) {
   try {
     const testPatterns = [
       'test/**/*.test.js',
@@ -82,7 +83,19 @@ export async function checkTests(pluginPath, results, functional = false) {
             }
           }
 
+          // The lcov file is exact; the regexes above only cover runners that
+          // print a table and write no lcov.
+          const fromLcov = await readLcovCoverage(pluginPath);
+          if (fromLcov !== null) {
+            percentage = String(fromLcov);
+          }
+
           results.passed.push(`✓ Coverage generated successfully (${percentage}% lines covered)`);
+
+          const threshold = config?.rules?.tests?.coverageThreshold || 80;
+          if (percentage !== 'unknown' && Number(percentage) < threshold) {
+            results.warnings.push(`⚠ Low test coverage: ${percentage}% (threshold: ${threshold}%)`);
+          }
         } else {
           results.failed.push(`✗ Coverage generation failed: ${coverageResult.error}`);
         }

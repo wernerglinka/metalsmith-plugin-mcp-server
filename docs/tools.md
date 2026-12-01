@@ -8,6 +8,12 @@ Claude Code see [setup.md](setup.md).
 The server exposes ten MCP tools. The CLI adds one more
 (`batch-audit`) that is not surfaced over MCP.
 
+Every tool carries MCP annotations so a client can tell what it does
+before calling it. `list-templates`, `get-template`, `show-template` and
+`diff-template` are marked read-only. The others write files or run the
+plugin's own npm scripts, and `update-deps` is the only one that reaches
+the network (the npm registry).
+
 | Tool                                      | Purpose                                                    |
 | ----------------------------------------- | ---------------------------------------------------------- |
 | [`plugin-scaffold`](#plugin-scaffold)     | Generate a complete plugin structure (new plugins only)    |
@@ -164,6 +170,9 @@ await mcp.call('audit-plugin', {
 | `fix`    | `boolean` | `false`     | Run `npm run lint` and `npm run format` (writing) instead of `--check` variants |
 | `output` | `string`  | `'console'` | `'console'`, `'markdown'`, or `'json'`                                          |
 
+Each npm script the audit runs is stopped after five minutes, so a
+hanging test suite cannot stall the server.
+
 ### Scoring
 
 Overall health is computed from weighted check results:
@@ -282,6 +291,10 @@ await mcp.call('install-claude-md', {
 - Existing file with an MCP section → replaces just that section,
   preserving everything else.
 
+The template's feature list is filled in from the modules present in the
+plugin (`src/processors/async.js`, `src/workers/pool.js`,
+`src/metadata/generator.js`), falling back to `async-processing`.
+
 ---
 
 ## diff-template
@@ -319,7 +332,8 @@ them, so no extra tooling is required.
 await mcp.call('update-deps', {
   path: './plugins',
   major: false, // minor/patch only by default
-  dryRun: false
+  dryRun: false,
+  test: false
 });
 ```
 
@@ -330,6 +344,14 @@ await mcp.call('update-deps', {
 | `path`   | `string`  | `'.'`   | Plugin directory or parent containing plugins            |
 | `major`  | `boolean` | `false` | Include major version bumps (otherwise minor/patch only) |
 | `dryRun` | `boolean` | `false` | Show updates without writing                             |
+| `test`   | `boolean` | `false` | Run the plugin's tests after a successful update         |
 
-Plugins are detected by `metalsmith-` prefix when scanning a parent
-directory.
+Each update keeps the way the dependency is declared in `package.json`:
+a caret range stays a caret range, a tilde range stays a tilde range, and
+an exact pin stays exact.
+
+A directory that has its own `package.json` is treated as the one plugin
+to update. Otherwise its immediate subdirectories are scanned, and a
+package counts as a plugin when its name (ignoring any scope) starts with
+`metalsmith-` or its keywords include `metalsmith-plugin`. The CLI's
+`batch-audit` uses the same rule.

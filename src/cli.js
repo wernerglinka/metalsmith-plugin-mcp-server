@@ -15,8 +15,6 @@ import { homedir } from 'node:os';
 import chalk from 'chalk';
 import readline from 'node:readline';
 import { sanitizePath } from './utils/path-security.js';
-import { smartMergeClaudeMd } from './utils/claude-md-merge.js';
-import { render } from './utils/render.js';
 import { DEFAULT_CONFIG, readUserConfig } from './utils/user-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -65,70 +63,70 @@ const command = args[0];
  * @returns {void}
  */
 function showHelp() {
-  console.warn(chalk.bold('\nMetalsmith Plugin MCP Server'));
-  console.warn(chalk.gray('MCP server for scaffolding and validating high-quality Metalsmith plugins\n'));
+  console.log(chalk.bold('\nMetalsmith Plugin MCP Server'));
+  console.log(chalk.gray('MCP server for scaffolding and validating high-quality Metalsmith plugins\n'));
 
-  console.warn(chalk.bold('Usage:'));
-  console.warn('  npx metalsmith-plugin-mcp-server <command> [options]\n');
+  console.log(chalk.bold('Usage:'));
+  console.log('  npx metalsmith-plugin-mcp-server <command> [options]\n');
 
-  console.warn(chalk.bold('Commands:'));
-  console.warn('  help                          Show this help message');
-  console.warn('  version                       Show version information');
-  console.warn('  server                        Start the MCP server (for AI assistants)');
-  console.warn('  config                        Show current configuration and setup');
-  console.warn('  scaffold [name] [description] [path] Create a new Metalsmith plugin');
-  console.warn('  validate [path] [--functional] Validate plugin against enhanced quality standards');
-  console.warn('  audit [path] [--fix] [--output=json|markdown] Run comprehensive plugin audit');
-  console.warn('  batch-audit [path] [--fix] [--output=json|markdown] Run audit on multiple plugins');
-  console.warn('  configs [path] [--configs=a,b] Generate configuration files');
-  console.warn('  show-template [type]          Display recommended configuration templates');
-  console.warn('  list-templates                List all available templates');
-  console.warn('  get-template [name]           Get specific template content (e.g., plugin/CLAUDE.md)');
-  console.warn('  install-claude-md [path] [--replace] [--dry-run] Install CLAUDE.md with AI assistant instructions');
-  console.warn('  update-deps [path] [--major] [--install] [--test] Update dependencies in plugin(s)');
-  console.warn('  diff-template [path] [--templates=a,b] Diff plugin against current scaffold templates\n');
+  console.log(chalk.bold('Commands:'));
+  console.log('  help                          Show this help message');
+  console.log('  version                       Show version information');
+  console.log('  server                        Start the MCP server (for AI assistants)');
+  console.log('  config                        Show current configuration and setup');
+  console.log('  scaffold [name] [description] [path] Create a new Metalsmith plugin');
+  console.log('  validate [path] [--functional] Validate plugin against enhanced quality standards');
+  console.log('  audit [path] [--fix] [--output=json|markdown] Run comprehensive plugin audit');
+  console.log('  batch-audit [path] [--fix] [--output=json|markdown] Run audit on multiple plugins');
+  console.log('  configs [path] [--configs=a,b] Generate configuration files');
+  console.log('  show-template [type]          Display recommended configuration templates');
+  console.log('  list-templates                List all available templates');
+  console.log('  get-template [name]           Get specific template content (e.g., plugin/CLAUDE.md)');
+  console.log('  install-claude-md [path] [--replace] [--dry-run] Install CLAUDE.md with AI assistant instructions');
+  console.log('  update-deps [path] [--major] [--test] [--dry-run] Update dependencies in plugin(s)');
+  console.log('  diff-template [path] [--templates=a,b] Diff plugin against current scaffold templates\n');
 
-  console.warn(chalk.gray('Note: Commands can be run in guided mode by omitting parameters\n'));
+  console.log(chalk.gray('Note: Commands can be run in guided mode by omitting parameters\n'));
 
-  console.warn(chalk.bold('Examples:'));
-  console.warn('  npx metalsmith-plugin-mcp-server version                   # Show version');
-  console.warn('  npx metalsmith-plugin-mcp-server config                    # Show current setup');
-  console.warn('  npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes my files" ./plugins');
-  console.warn('  npx metalsmith-plugin-mcp-server scaffold                  # Guided mode');
-  console.warn('  npx metalsmith-plugin-mcp-server validate ./metalsmith-existing-plugin # Enhanced quality checks');
-  console.warn('  npx metalsmith-plugin-mcp-server validate ./ --functional # Run tests & coverage');
-  console.warn('  npx metalsmith-plugin-mcp-server audit ./my-plugin       # Comprehensive plugin audit');
-  console.warn('  npx metalsmith-plugin-mcp-server audit ./my-plugin --fix # Audit with automatic fixes');
-  console.warn('  npx metalsmith-plugin-mcp-server batch-audit ./plugins   # Audit multiple plugins');
-  console.warn('  npx metalsmith-plugin-mcp-server configs ./my-plugin');
-  console.warn('  npx metalsmith-plugin-mcp-server show-template release-it  # Show .release-it.json template');
-  console.warn('  npx metalsmith-plugin-mcp-server list-templates            # Show all available templates');
-  console.warn('  npx metalsmith-plugin-mcp-server get-template plugin/CLAUDE.md # Get CLAUDE.md template');
-  console.warn('  npx metalsmith-plugin-mcp-server install-claude-md         # Smart merge CLAUDE.md in current dir');
-  console.warn('  npx metalsmith-plugin-mcp-server install-claude-md --replace # Replace existing CLAUDE.md');
-  console.warn('  npx metalsmith-plugin-mcp-server install-claude-md --dry-run # Preview changes without applying');
-  console.warn('  npx metalsmith-plugin-mcp-server update-deps ./plugins     # Update all plugins');
-  console.warn('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin   # Update single plugin');
-  console.warn('  npx metalsmith-plugin-mcp-server update-deps ./ --install --test # Update, install & test');
-  console.warn('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin --major # Include major versions');
-  console.warn('  npx metalsmith-plugin-mcp-server diff-template ./my-plugin # Show drift from latest scaffold');
-  console.warn(
+  console.log(chalk.bold('Examples:'));
+  console.log('  npx metalsmith-plugin-mcp-server version                   # Show version');
+  console.log('  npx metalsmith-plugin-mcp-server config                    # Show current setup');
+  console.log('  npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes my files" ./plugins');
+  console.log('  npx metalsmith-plugin-mcp-server scaffold                  # Guided mode');
+  console.log('  npx metalsmith-plugin-mcp-server validate ./metalsmith-existing-plugin # Enhanced quality checks');
+  console.log('  npx metalsmith-plugin-mcp-server validate ./ --functional # Run tests & coverage');
+  console.log('  npx metalsmith-plugin-mcp-server audit ./my-plugin       # Comprehensive plugin audit');
+  console.log('  npx metalsmith-plugin-mcp-server audit ./my-plugin --fix # Audit with automatic fixes');
+  console.log('  npx metalsmith-plugin-mcp-server batch-audit ./plugins   # Audit multiple plugins');
+  console.log('  npx metalsmith-plugin-mcp-server configs ./my-plugin');
+  console.log('  npx metalsmith-plugin-mcp-server show-template release-it  # Show .release-it.json template');
+  console.log('  npx metalsmith-plugin-mcp-server list-templates            # Show all available templates');
+  console.log('  npx metalsmith-plugin-mcp-server get-template plugin/CLAUDE.md # Get CLAUDE.md template');
+  console.log('  npx metalsmith-plugin-mcp-server install-claude-md         # Smart merge CLAUDE.md in current dir');
+  console.log('  npx metalsmith-plugin-mcp-server install-claude-md --replace # Replace existing CLAUDE.md');
+  console.log('  npx metalsmith-plugin-mcp-server install-claude-md --dry-run # Preview changes without applying');
+  console.log('  npx metalsmith-plugin-mcp-server update-deps ./plugins     # Update all plugins');
+  console.log('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin   # Update single plugin');
+  console.log('  npx metalsmith-plugin-mcp-server update-deps ./ --test      # Update, then run tests');
+  console.log('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin --major # Include major versions');
+  console.log('  npx metalsmith-plugin-mcp-server diff-template ./my-plugin # Show drift from latest scaffold');
+  console.log(
     '  npx metalsmith-plugin-mcp-server diff-template . --templates=plugin/package.json.template # Diff one file\n'
   );
 
-  console.warn(chalk.bold('Enhanced Validation Includes:'));
-  console.warn('  • Marketing language detection (flags buzzwords like "intelligent", "seamless")');
-  console.warn('  • Module system consistency (prevents CJS/ESM mixing that causes errors)');
-  console.warn('  • Hardcoded values detection (finds values that should be configurable)');
-  console.warn('  • Performance anti-patterns (objects in functions, redundant utilities)');
-  console.warn('  • Internationalization readiness (detects English-only outputs)\n');
+  console.log(chalk.bold('Enhanced Validation Includes:'));
+  console.log('  • Marketing language detection (flags buzzwords like "intelligent", "seamless")');
+  console.log('  • Module system consistency (prevents CJS/ESM mixing that causes errors)');
+  console.log('  • Hardcoded values detection (finds values that should be configurable)');
+  console.log('  • Performance anti-patterns (objects in functions, redundant utilities)');
+  console.log('  • Internationalization readiness (detects English-only outputs)\n');
 
-  console.warn(chalk.bold('MCP Server Setup:'));
-  console.warn('  For use with Claude Desktop or Claude Code, run:');
-  console.warn('  npx metalsmith-plugin-mcp-server server\n');
+  console.log(chalk.bold('MCP Server Setup:'));
+  console.log('  For use with Claude Desktop or Claude Code, run:');
+  console.log('  npx metalsmith-plugin-mcp-server server\n');
 
-  console.warn(chalk.gray('For more information, visit:'));
-  console.warn(chalk.gray('https://github.com/wernerglinka/metalsmith-plugin-mcp-server\n'));
+  console.log(chalk.gray('For more information, visit:'));
+  console.log(chalk.gray('https://github.com/wernerglinka/metalsmith-plugin-mcp-server\n'));
 }
 
 /**
@@ -167,7 +165,7 @@ function startServer() {
 async function runScaffold(name, description, userOutputPath) {
   // Interactive mode if parameters are missing
   if (!name) {
-    console.warn(styles.header('\nScaffold a new Metalsmith plugin\n'));
+    console.log(styles.header('\nScaffold a new Metalsmith plugin\n'));
     name = await prompt('Plugin name');
 
     if (!name) {
@@ -211,9 +209,9 @@ async function runScaffold(name, description, userOutputPath) {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.success('\n✓ Plugin scaffolded successfully!'));
+      console.log(styles.success('\n✓ Plugin scaffolded successfully!'));
     }
   } catch (error) {
     console.error(styles.error('Error scaffolding plugin:'), error.message);
@@ -230,7 +228,7 @@ async function runScaffold(name, description, userOutputPath) {
 async function runValidate(userPath, functional = false) {
   // Interactive mode if path is missing
   if (!userPath) {
-    console.warn(styles.header('\nValidate a Metalsmith plugin\n'));
+    console.log(styles.header('\nValidate a Metalsmith plugin\n'));
     userPath = await prompt('Plugin path', '.');
 
     if (!userPath) {
@@ -252,9 +250,9 @@ async function runValidate(userPath, functional = false) {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.error('No validation results returned'));
+      console.log(styles.error('No validation results returned'));
     }
   } catch (error) {
     console.error(chalk.red('Error validating plugin:'), error.message);
@@ -273,7 +271,7 @@ async function runValidate(userPath, functional = false) {
 async function runAudit(userPath, fix = false, outputFormat = 'console') {
   // Interactive mode if path is missing
   if (!userPath) {
-    console.warn(styles.header('\nRun comprehensive plugin audit\n'));
+    console.log(styles.header('\nRun comprehensive plugin audit\n'));
     userPath = await prompt('Plugin path', '.');
 
     if (!userPath) {
@@ -294,11 +292,11 @@ async function runAudit(userPath, fix = false, outputFormat = 'console') {
       output: outputFormat
     });
 
-    // Output the result based on format
-    if (outputFormat === 'json' || outputFormat === 'markdown') {
+    // Progress goes to stderr; the report itself is the only thing on stdout,
+    // so `audit --output=json > report.json` yields a clean file.
+    if (result) {
       console.log(result);
     }
-    // For console format, the output is already displayed by the audit tool
   } catch (error) {
     console.error(chalk.red('Error running plugin audit:'), error.message);
     process.exit(1);
@@ -316,7 +314,7 @@ async function runAudit(userPath, fix = false, outputFormat = 'console') {
 async function runBatchAudit(userPath, fix = false, outputFormat = 'console') {
   // Interactive mode if path is missing
   if (!userPath) {
-    console.warn(styles.header('\nRun batch audit on multiple plugins\n'));
+    console.log(styles.header('\nRun batch audit on multiple plugins\n'));
     userPath = await prompt('Search path', '.');
 
     if (!userPath) {
@@ -337,11 +335,11 @@ async function runBatchAudit(userPath, fix = false, outputFormat = 'console') {
       output: outputFormat
     });
 
-    // Output the result based on format
-    if (outputFormat === 'json' || outputFormat === 'markdown') {
+    // Progress goes to stderr; the report itself is the only thing on stdout,
+    // so `audit --output=json > report.json` yields a clean file.
+    if (result) {
       console.log(result);
     }
-    // For console format, the output is already displayed by the batch audit tool
   } catch (error) {
     console.error(chalk.red('Error running batch audit:'), error.message);
     process.exit(1);
@@ -359,7 +357,7 @@ async function runGenerateConfigs(userOutputPath, configs) {
   // Interactive mode if path is missing
   let outputPath = userOutputPath;
   if (!outputPath) {
-    console.warn(styles.header('\nGenerate configuration files\n'));
+    console.log(styles.header('\nGenerate configuration files\n'));
     outputPath = await prompt('Output path', '.');
 
     if (!outputPath) {
@@ -382,9 +380,9 @@ async function runGenerateConfigs(userOutputPath, configs) {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.success('\n✓ Configuration files generated successfully!'));
+      console.log(styles.success('\n✓ Configuration files generated successfully!'));
     }
   } catch (error) {
     console.error(chalk.red('Error generating configs:'), error.message);
@@ -402,10 +400,10 @@ async function showVersion() {
     const packageJsonPath = join(__dirname, '..', 'package.json');
     const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
 
-    console.warn(styles.header(`\n${packageJson.name}`));
-    console.warn(styles.info(`Version: ${packageJson.version}`));
-    console.warn(styles.info(`Description: ${packageJson.description}`));
-    console.warn();
+    console.log(styles.header(`\n${packageJson.name}`));
+    console.log(styles.info(`Version: ${packageJson.version}`));
+    console.log(styles.info(`Description: ${packageJson.description}`));
+    console.log();
   } catch (error) {
     console.error(styles.error('Error reading version information:'), error.message);
     process.exit(1);
@@ -418,7 +416,7 @@ async function showVersion() {
  * @returns {Promise<void>}
  */
 async function showConfig() {
-  console.warn(styles.header('\nMetalsmith Plugin MCP Server Configuration\n'));
+  console.log(styles.header('\nMetalsmith Plugin MCP Server Configuration\n'));
 
   // Find config files and their sources
   const configFiles = [
@@ -441,73 +439,73 @@ async function showConfig() {
   }
 
   // Show configuration sources
-  console.warn(styles.bold('Configuration Sources:'));
+  console.log(styles.bold('Configuration Sources:'));
   if (foundConfigs.length === 0) {
-    console.warn(styles.info('  No configuration files found - using defaults\n'));
+    console.log(styles.info('  No configuration files found - using defaults\n'));
   } else {
     foundConfigs.forEach((found) => {
-      console.warn(styles.success(`  ✓ ${found.label}: ${found.path}`));
+      console.log(styles.success(`  ✓ ${found.label}: ${found.path}`));
     });
-    console.warn();
+    console.log();
   }
 
   // Show effective configuration
-  console.warn(styles.bold('Current Configuration:'));
-  console.warn(`  Output Path: ${styles.info(mergedConfig.outputPath)}`);
-  console.warn(`  License: ${styles.info(mergedConfig.license)}`);
-  console.warn(
+  console.log(styles.bold('Current Configuration:'));
+  console.log(`  Output Path: ${styles.info(mergedConfig.outputPath)}`);
+  console.log(`  License: ${styles.info(mergedConfig.license)}`);
+  console.log(
     `  Author: ${styles.info(mergedConfig.author || 'Not set - will use git config user.name / user.email')}`
   );
 
   if (mergedConfig.features && mergedConfig.features.length > 0) {
-    console.warn(`  Features: ${styles.info(mergedConfig.features.join(', '))}`);
+    console.log(`  Features: ${styles.info(mergedConfig.features.join(', '))}`);
   } else {
-    console.warn(`  Features: ${styles.info('None (override default)')}`);
+    console.log(`  Features: ${styles.info('None (override default)')}`);
   }
-  console.warn();
+  console.log();
 
   // Show feature explanations
   if (mergedConfig.features && mergedConfig.features.length > 0) {
-    console.warn(styles.bold('Feature Explanations:'));
+    console.log(styles.bold('Feature Explanations:'));
     mergedConfig.features.forEach((feature) => {
       switch (feature) {
         case 'async-processing':
-          console.warn('  • async-processing: Adds batch processing and async capabilities');
+          console.log('  • async-processing: Adds batch processing and async capabilities');
           break;
         case 'background-processing':
-          console.warn('  • background-processing: Adds worker thread support for concurrent processing');
+          console.log('  • background-processing: Adds worker thread support for concurrent processing');
           break;
         case 'metadata-generation':
-          console.warn('  • metadata-generation: Adds metadata extraction and generation features');
+          console.log('  • metadata-generation: Adds metadata extraction and generation features');
           break;
         default:
-          console.warn(`  • ${feature}: ${styles.warning('Unknown feature - may cause errors')}`);
+          console.log(`  • ${feature}: ${styles.warning('Unknown feature - may cause errors')}`);
       }
     });
-    console.warn();
+    console.log();
   }
 
   // Show how configuration affects scaffolding
-  console.warn(styles.bold('How This Affects Plugin Creation:'));
-  console.warn(`  • New plugins will be created in: ${styles.info(mergedConfig.outputPath)}`);
-  console.warn(`  • Default license will be: ${styles.info(mergedConfig.license)}`);
+  console.log(styles.bold('How This Affects Plugin Creation:'));
+  console.log(`  • New plugins will be created in: ${styles.info(mergedConfig.outputPath)}`);
+  console.log(`  • Default license will be: ${styles.info(mergedConfig.license)}`);
   if (mergedConfig.author) {
-    console.warn(`  • Author will be set to: ${styles.info(mergedConfig.author)}`);
+    console.log(`  • Author will be set to: ${styles.info(mergedConfig.author)}`);
   } else {
-    console.warn('  • Author will be detected from git config or prompted');
+    console.log('  • Author will be detected from git config or prompted');
   }
   if (mergedConfig.features && mergedConfig.features.length > 0) {
-    console.warn(`  • Features will be automatically included: ${styles.info(mergedConfig.features.join(', '))}`);
+    console.log(`  • Features will be automatically included: ${styles.info(mergedConfig.features.join(', '))}`);
   } else {
-    console.warn('  • No features will be included (overrides default async-processing)');
+    console.log('  • No features will be included (overrides default async-processing)');
   }
-  console.warn();
+  console.log();
 
   // Show example configuration file
-  console.warn(styles.bold('Example Configuration File:'));
-  console.warn(styles.info('Create .metalsmith-plugin-mcp in your project root or home directory:'));
-  console.warn();
-  console.warn(
+  console.log(styles.bold('Example Configuration File:'));
+  console.log(styles.info('Create .metalsmith-plugin-mcp in your project root or home directory:'));
+  console.log();
+  console.log(
     chalk.gray(
       JSON.stringify(
         {
@@ -521,21 +519,21 @@ async function showConfig() {
       )
     )
   );
-  console.warn();
+  console.log();
 
   // Show config file locations checked
-  console.warn(styles.bold('Configuration File Search Order:'));
-  console.warn(styles.info('  1. .metalsmith-plugin-mcp (current directory)'));
-  console.warn(styles.info('  2. .metalsmith-plugin-mcp (home directory)'));
-  console.warn(styles.info('  Later files override earlier ones\n'));
+  console.log(styles.bold('Configuration File Search Order:'));
+  console.log(styles.info('  1. .metalsmith-plugin-mcp (current directory)'));
+  console.log(styles.info('  2. .metalsmith-plugin-mcp (home directory)'));
+  console.log(styles.info('  Later files override earlier ones\n'));
 
-  console.warn(styles.bold('Valid Features:'));
-  console.warn(styles.info('  • async-processing: Adds batch processing and async capabilities'));
-  console.warn(styles.info('  • background-processing: Adds worker thread support for concurrent processing'));
-  console.warn(styles.info('  • metadata-generation: Adds metadata extraction and generation features\n'));
+  console.log(styles.bold('Valid Features:'));
+  console.log(styles.info('  • async-processing: Adds batch processing and async capabilities'));
+  console.log(styles.info('  • background-processing: Adds worker thread support for concurrent processing'));
+  console.log(styles.info('  • metadata-generation: Adds metadata extraction and generation features\n'));
 
-  console.warn(styles.bold('Valid Licenses:'));
-  console.warn(styles.info('  MIT, Apache-2.0, ISC, BSD-3-Clause, UNLICENSED\n'));
+  console.log(styles.bold('Valid Licenses:'));
+  console.log(styles.info('  MIT, Apache-2.0, ISC, BSD-3-Clause, UNLICENSED\n'));
 }
 
 /**
@@ -547,13 +545,13 @@ async function showConfig() {
 async function runShowTemplate(template) {
   // Interactive mode if template is missing
   if (!template) {
-    console.warn(styles.header('\nShow configuration template\n'));
-    console.warn('Available templates:');
-    console.warn('  release-it      - .release-it.json with secure GitHub token handling');
-    console.warn('  package-scripts - package.json scripts for secure releases');
-    console.warn('  biome           - biome.json unified lint + format config');
-    console.warn('  gitignore       - .gitignore for Metalsmith plugins');
-    console.warn('  editorconfig    - .editorconfig for consistent coding style\n');
+    console.log(styles.header('\nShow configuration template\n'));
+    console.log('Available templates:');
+    console.log('  release-it      - .release-it.json with secure GitHub token handling');
+    console.log('  package-scripts - package.json scripts for secure releases');
+    console.log('  biome           - biome.json unified lint + format config');
+    console.log('  gitignore       - .gitignore for Metalsmith plugins');
+    console.log('  editorconfig    - .editorconfig for consistent coding style\n');
 
     template = await prompt('Template type');
 
@@ -576,9 +574,9 @@ async function runShowTemplate(template) {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.error('No template content returned'));
+      console.log(styles.error('No template content returned'));
     }
   } catch (error) {
     console.error(styles.error('Error showing template:'), error.message);
@@ -599,7 +597,7 @@ async function runListTemplates() {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
       console.error(styles.error('No template list returned'));
     }
@@ -618,12 +616,12 @@ async function runListTemplates() {
 async function runGetTemplate(template) {
   // Interactive mode if template is missing
   if (!template) {
-    console.warn(styles.header('\nGet template content\n'));
-    console.warn('Use "list-templates" to see all available templates.\n');
-    console.warn('Examples:');
-    console.warn('  plugin/CLAUDE.md        - AI development context');
-    console.warn('  configs/release-it.json - Release configuration');
-    console.warn('  configs/biome.json      - Biome lint + format configuration\n');
+    console.log(styles.header('\nGet template content\n'));
+    console.log('Use "list-templates" to see all available templates.\n');
+    console.log('Examples:');
+    console.log('  plugin/CLAUDE.md        - AI development context');
+    console.log('  configs/release-it.json - Release configuration');
+    console.log('  configs/biome.json      - Biome lint + format configuration\n');
 
     template = await prompt('Template name (e.g., plugin/CLAUDE.md)');
 
@@ -640,7 +638,7 @@ async function runGetTemplate(template) {
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
       console.error(styles.error('No template content returned'));
     }
@@ -651,9 +649,10 @@ async function runGetTemplate(template) {
 }
 
 /**
- * Install CLAUDE.md template directly into a plugin directory
- * Supports smart merging with existing CLAUDE.md files to preserve project-specific content
- * @param {string} targetPath - Path where to install CLAUDE.md (defaults to current directory)
+ * Install CLAUDE.md into a plugin directory. The work is done by the same
+ * tool the MCP server exposes; the CLI only adds a confirmation prompt
+ * before changing an existing file from a terminal.
+ * @param {string} userPath - Path where to install CLAUDE.md (defaults to current directory)
  * @param {Object} options - Installation options
  * @param {boolean} options.replace - Force full replacement instead of smart merge
  * @param {boolean} options.dryRun - Show what would be changed without making changes
@@ -663,164 +662,32 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
   const { replace = false, dryRun = false } = options;
 
   try {
-    console.warn(
-      styles.header(dryRun ? '\nDry run: CLAUDE.md template analysis\n' : '\nInstalling CLAUDE.md template\n')
-    );
-
-    // Sanitize the target path to prevent traversal attacks
     const targetPath = sanitizePath(userPath || '.', process.cwd());
 
-    // Get the plugin name from package.json if available
-    let pluginName = 'your-plugin';
-    let pluginDescription = 'A Metalsmith plugin';
-    let camelCaseName = 'yourPlugin';
+    const exists = await fs.access(path.join(targetPath, 'CLAUDE.md')).then(
+      () => true,
+      () => false
+    );
 
-    try {
-      const packageJsonPath = path.join(targetPath, 'package.json');
-      const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-
-      if (packageJson.name) {
-        pluginName = packageJson.name;
-        // Convert kebab-case to camelCase for function names
-        camelCaseName = pluginName
-          .replace(/^metalsmith-/, '') // Remove metalsmith- prefix
-          .replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
-      }
-
-      if (packageJson.description) {
-        pluginDescription = packageJson.description;
-      }
-    } catch {
-      // If no package.json or can't read it, use defaults
-      console.warn(styles.warning('Note: Could not read package.json, using default values'));
-    }
-
-    const claudemdPath = path.join(targetPath, 'CLAUDE.md');
-    let existingContent = null;
-    let hasMcpSection = false;
-
-    // Check if CLAUDE.md already exists
-    try {
-      existingContent = await fs.readFile(claudemdPath, 'utf8');
-      // Same exact-heading test the merge uses, so the messages below match what happens.
-      hasMcpSection = existingContent.includes('## MCP Server Integration (CRITICAL)');
-
-      console.warn(styles.info(`Found existing CLAUDE.md (${existingContent.length} characters)`));
-      console.warn(styles.info(`Has MCP section: ${hasMcpSection ? 'Yes' : 'No'}`));
-    } catch {
-      // File doesn't exist
-      console.warn(styles.info('No existing CLAUDE.md found'));
-    }
-
-    // Get the MCP template content
-    const { getTemplateTool } = await import('./tools/get-template.js');
-    const result = await getTemplateTool({ template: 'plugin/CLAUDE.md' });
-
-    if (!result.content || !result.content[0] || !result.content[0].text) {
-      throw new Error('Could not retrieve CLAUDE.md template');
-    }
-
-    // Extract just the template content (remove the wrapper text)
-    const fullOutput = result.content[0].text;
-    // Use more specific regex to match the content section, not internal code blocks
-    const contentMatch = fullOutput.match(/## Content\n\n```\n([\s\S]*?)\n```\n\n## Usage Notes/);
-
-    if (!contentMatch) {
-      throw new Error('Could not extract template content');
-    }
-
-    let templateContent = contentMatch[1];
-
-    // Render with the shared renderer so conditionals such as the feature
-    // list are resolved, matching what plugin-scaffold and the MCP
-    // install-claude-md tool write. Features can't be inferred reliably
-    // from an existing plugin, so assume the scaffold default.
-    templateContent = render(templateContent, {
-      name: pluginName,
-      description: pluginDescription,
-      camelCaseName,
-      features: ['async-processing']
-    });
-
-    let finalContent;
-    let operation;
-
-    if (!existingContent) {
-      // No existing file - create new
-      finalContent = templateContent;
-      operation = 'create';
-    } else if (replace) {
-      // Force full replacement
-      finalContent = templateContent;
-      operation = 'replace';
-    } else {
-      // Smart merge
-      finalContent = smartMergeClaudeMd(existingContent, templateContent, { hasMcpSection });
-      operation = 'merge';
-    }
-
-    if (dryRun) {
-      console.warn(styles.info(`\nOperation: ${operation}`));
-      console.warn(styles.info(`Final content length: ${finalContent.length} characters`));
-
-      if (existingContent) {
-        console.warn(styles.info(`Original length: ${existingContent.length} characters`));
-        console.warn(
-          styles.info(
-            `Change: ${finalContent.length - existingContent.length > 0 ? '+' : ''}${finalContent.length - existingContent.length} characters`
-          )
-        );
-      }
-
-      console.warn(styles.warning('\nPreview of changes (first 500 characters):'));
-      console.warn(styles.info(finalContent.substring(0, 500) + (finalContent.length > 500 ? '...' : '')));
-      console.warn(styles.info('\nUse without --dry-run to apply changes'));
-      return;
-    }
-
-    // Handle existing file confirmation
-    if (existingContent && !replace) {
-      const rl = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout
-      });
-
-      const message = hasMcpSection
-        ? 'Update existing CLAUDE.md with latest MCP guidance? (Y/n) '
-        : 'Add MCP Server integration to existing CLAUDE.md? (Y/n) ';
-
-      const answer = await new Promise((resolve) => {
-        rl.question(message, resolve);
-      });
-
-      rl.close();
-
-      if (answer.toLowerCase() === 'n' || answer.toLowerCase() === 'no') {
-        console.warn(styles.info('Installation cancelled'));
+    // Ask before merging into an existing file, but only when someone is
+    // there to answer; scripts and AI assistants run without a TTY.
+    if (exists && !replace && !dryRun && process.stdin.isTTY) {
+      const answer = await prompt('Merge the MCP Server Integration section into the existing CLAUDE.md? (Y/n)');
+      if (['n', 'no'].includes(answer.toLowerCase())) {
+        console.log(styles.info('Installation cancelled'));
         return;
       }
     }
 
-    await fs.writeFile(claudemdPath, finalContent, 'utf8');
+    const { installClaudeMdTool } = await import('./tools/install-claude-md.js');
+    const result = await installClaudeMdTool({ path: targetPath, replace, dryRun });
+    const text = result.content[0].text;
 
-    const actionWord = operation === 'create' ? 'created' : operation === 'replace' ? 'replaced' : 'updated';
-    console.warn(styles.success(`✓ CLAUDE.md ${actionWord} successfully at ${claudemdPath}`));
-
-    if (operation === 'merge') {
-      console.warn(styles.info('✓ Preserved existing project-specific content'));
-      console.warn(
-        styles.info(
-          hasMcpSection ? '✓ Updated MCP Server integration section' : '✓ Added MCP Server integration section'
-        )
-      );
+    if (result.isError) {
+      console.error(styles.error(text));
+      process.exit(1);
     }
-
-    console.warn(styles.info('\nNext steps:'));
-    console.warn(
-      '1. Add the MCP server to Claude: claude mcp add metalsmith-plugin npx "metalsmith-plugin-mcp-server@latest" "server"'
-    );
-    console.warn('2. Ask Claude to review CLAUDE.md for full context');
-    console.warn('3. Claude will now have all the instructions to use the MCP server properly\n');
+    console.log(text);
   } catch (error) {
     console.error(styles.error('Error installing CLAUDE.md:'), error.message);
     process.exit(1);
@@ -832,18 +699,17 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
  * Uses npm outdated to find updates and npm install to apply them
  * @param {string} path - Path to plugin directory or parent directory containing plugins
  * @param {Object} options - Update options
- * @param {boolean} options.install - Auto-install updates after applying them
- * @param {boolean} options.test - Run tests after installing updates
+ * @param {boolean} options.test - Run tests after a successful update
  * @param {boolean} options.major - Include major version updates
  * @returns {Promise<void>}
  */
 async function runUpdateDeps(userPath, options = {}) {
-  const { install = false, test = false, major = false } = options;
+  const { test = false, major = false } = options;
 
   // Interactive mode if path is missing
   let path = userPath;
   if (!path) {
-    console.warn(styles.header('\nUpdate plugin dependencies\n'));
+    console.log(styles.header('\nUpdate plugin dependencies\n'));
 
     const choice = await prompt('Update (A)ll plugins in current directory or specific (P)lugin?', 'A');
 
@@ -868,16 +734,15 @@ async function runUpdateDeps(userPath, options = {}) {
     const result = await updateDepsTool({
       path,
       major, // Minor/patch only unless --major is passed
-      dryRun: false,
-      install,
+      dryRun: options.dryRun === true,
       test
     });
 
     // The tool returns a content array, extract the text
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.error('No update results returned'));
+      console.log(styles.error('No update results returned'));
     }
   } catch (error) {
     console.error(chalk.red('Error updating dependencies:'), error.message);
@@ -888,7 +753,7 @@ async function runUpdateDeps(userPath, options = {}) {
 async function runDiffTemplate(userPath, only) {
   let pathArg = userPath;
   if (!pathArg) {
-    console.warn(styles.header('\nDiff a plugin against scaffold templates\n'));
+    console.log(styles.header('\nDiff a plugin against scaffold templates\n'));
     pathArg = await prompt('Plugin path', '.');
     if (!pathArg) {
       console.error(styles.error('\nError: Plugin path is required'));
@@ -902,9 +767,9 @@ async function runDiffTemplate(userPath, only) {
     const { diffTemplateTool } = await import('./tools/diff-template.js');
     const result = await diffTemplateTool({ path: pathArg, templates: only });
     if (result.content && result.content[0] && result.content[0].text) {
-      console.warn(result.content[0].text);
+      console.log(result.content[0].text);
     } else {
-      console.warn(styles.error('No diff results returned'));
+      console.log(styles.error('No diff results returned'));
     }
     if (result.isError) {
       process.exit(1);
@@ -1007,8 +872,10 @@ switch (command) {
       // still falls through to the guided prompt.
       const path = args.slice(1).find((arg) => !arg.startsWith('--'));
       runUpdateDeps(path, {
-        install: args.includes('--install'),
+        // --install is accepted for backwards compatibility: updating
+        // already installs, so the flag has nothing left to do.
         test: args.includes('--test'),
+        dryRun: args.includes('--dry-run'),
         major: args.includes('--major')
       });
     }

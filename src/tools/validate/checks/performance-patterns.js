@@ -14,6 +14,8 @@ const UTILITY_PATTERNS = [
 export async function checkPerformancePatterns(pluginPath, results) {
   try {
     const jsFiles = await Array.fromAsync(glob('src/**/*.js', { cwd: pluginPath }));
+    // Tracked locally: the shared warnings list also holds other checks' findings.
+    let foundAntiPattern = false;
 
     for (const file of jsFiles) {
       try {
@@ -24,6 +26,7 @@ export async function checkPerformancePatterns(pluginPath, results) {
         while ((match = functionPattern.exec(content)) !== null) {
           const functionBody = match[1];
           if (/const\s+\w*(?:Map|Dict|Config|Options)\s*=\s*\{/.test(functionBody)) {
+            foundAntiPattern = true;
             results.warnings.push(
               `⚠ Object defined inside function in ${file} - move to module level for better performance`
             );
@@ -41,10 +44,13 @@ export async function checkPerformancePatterns(pluginPath, results) {
         }
 
         if (foundUtils.length > 0) {
+          foundAntiPattern = true;
           results.warnings.push(
-            `⚠ Custom utility functions (${foundUtils.join(', ')}) in ${file} - consider using established library like lodash`
+            `⚠ Custom utility functions (${foundUtils.join(', ')}) in ${file} - check whether a language feature already covers them`
           );
-          results.recommendations.push('💡 Replace custom utilities with lodash or remove if only used once');
+          results.recommendations.push(
+            '💡 Replace hand-written get/pick/identity helpers with optional chaining (a?.b?.c), destructuring, or an inline arrow function; remove them if used only once'
+          );
         }
 
         if (/\+\s*['"`].*\n.*\+\s*['"`]/.test(content)) {
@@ -57,7 +63,7 @@ export async function checkPerformancePatterns(pluginPath, results) {
       }
     }
 
-    if (results.warnings.length === 0) {
+    if (!foundAntiPattern) {
       results.passed.push('✓ No obvious performance anti-patterns detected');
     }
   } catch (error) {

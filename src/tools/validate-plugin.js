@@ -1,7 +1,7 @@
 import { promises as fs } from 'node:fs';
 import { sanitizePath } from '../utils/path-security.js';
 import { loadValidationConfig } from './validate/utils.js';
-import { generateReport } from './validate/report.js';
+import { calculateScore, generateReport } from './validate/report.js';
 import { checkStructure } from './validate/checks/structure.js';
 import { checkTests } from './validate/checks/tests.js';
 import { checkDocumentation } from './validate/checks/documentation.js';
@@ -21,7 +21,8 @@ import { checkI18nReadiness } from './validate/checks/i18n-readiness.js';
 import { checkReleaseNotes } from './validate/checks/release-notes.js';
 import { checkTheoryDoc } from './validate/checks/theory-doc.js';
 
-const DEFAULT_CHECKS = [
+/** Checks that run when the caller names none. */
+export const DEFAULT_CHECKS = [
   'structure',
   'tests',
   'docs',
@@ -64,14 +65,17 @@ const CHECK_DISPATCH = {
   'theory-doc': (pluginPath, results) => checkTheoryDoc(pluginPath, results)
 };
 
+/** Every check name the tool accepts. */
+export const CHECK_NAMES = Object.keys(CHECK_DISPATCH);
+
 /**
- * Validate a Metalsmith plugin against quality standards.
+ * Run the checks and return their findings as data.
  *
  * Each check is implemented in src/tools/validate/checks/<name>.js. Adding
  * a new check means: add a file in that directory exporting a `check*`
- * function, register it in CHECK_DISPATCH above, and add the name to the
- * MCP enum in src/index.js (and DEFAULT_CHECKS here if it should run by
- * default).
+ * function, register it in CHECK_DISPATCH above, and add the name to
+ * DEFAULT_CHECKS if it should run by default. The MCP enum in src/index.js
+ * is derived from CHECK_NAMES.
  *
  * @param {Object} args
  * @param {string} args.path - Plugin directory
@@ -79,25 +83,37 @@ const CHECK_DISPATCH = {
  *   DEFAULT_CHECKS)
  * @param {boolean} [args.functional=false] - Run functional checks
  *   (executes test/coverage commands rather than just inspecting config)
+ * @returns {Promise<{results: Object, total: number, score: number}>} Findings
+ *   by bucket, number of items, and quality score
+ * @throws {Error} When the plugin directory cannot be read
+ */
+export async function validatePlugin(args) {
+  const { path: userPath, checks = DEFAULT_CHECKS, functional = false } = args;
+  const results = { passed: [], failed: [], warnings: [], recommendations: [] };
+
+  const pluginPath = sanitizePath(userPath || '.', process.cwd());
+  await fs.access(pluginPath);
+  const config = await loadValidationConfig(pluginPath);
+
+  for (const check of checks) {
+    const handler = CHECK_DISPATCH[check];
+    if (handler) {
+      await handler(pluginPath, results, functional, config);
+    }
+  }
+
+  return { results, ...calculateScore(results) };
+}
+
+/**
+ * MCP tool: validate a Metalsmith plugin and render the findings as text.
+ *
+ * @param {Object} args - See validatePlugin
  * @returns {Promise<Object>} MCP tool response
  */
 export async function validatePluginTool(args) {
-  const { path: userPath, checks = DEFAULT_CHECKS, functional = false } = args;
-
-  const results = { passed: [], failed: [], warnings: [], recommendations: [] };
-
   try {
-    const pluginPath = sanitizePath(userPath || '.', process.cwd());
-    await fs.access(pluginPath);
-    const config = await loadValidationConfig(pluginPath);
-
-    for (const check of checks) {
-      const handler = CHECK_DISPATCH[check];
-      if (handler) {
-        await handler(pluginPath, results, functional, config);
-      }
-    }
-
+    const { results } = await validatePlugin(args);
     return { content: [{ type: 'text', text: generateReport(results) }] };
   } catch (error) {
     return {

@@ -8,9 +8,43 @@ import { smartMergeClaudeMd } from '../utils/claude-md-merge.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+/** Module each scaffold feature adds to a plugin's src/ directory. */
+const FEATURE_MARKERS = {
+  'async-processing': 'src/processors/async.js',
+  'background-processing': 'src/workers/pool.js',
+  'metadata-generation': 'src/metadata/generator.js'
+};
+
 /**
- * MCP tool wrapper for install-claude-md functionality
- * Uses the existing CLI logic but returns MCP-formatted responses
+ * Work out which scaffold features a plugin uses from the modules the
+ * scaffold writes for each. Falls back to the scaffold default when none
+ * is present, which is the case for plugins not created by this server.
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @returns {Promise<string[]>} Feature names
+ */
+async function detectFeatures(pluginPath) {
+  const present = await Promise.all(
+    Object.entries(FEATURE_MARKERS).map(([feature, marker]) =>
+      fs.access(path.join(pluginPath, marker)).then(
+        () => feature,
+        () => null
+      )
+    )
+  );
+  const features = present.filter(Boolean);
+  return features.length > 0 ? features : ['async-processing'];
+}
+
+/**
+ * Install or update CLAUDE.md in a plugin directory. The single
+ * implementation behind both the MCP tool and the CLI command.
+ *
+ * @param {Object} args
+ * @param {string} [args.path='.'] - Plugin directory
+ * @param {boolean} [args.replace=false] - Overwrite instead of merging
+ * @param {boolean} [args.dryRun=false] - Report without writing
+ * @returns {Promise<Object>} MCP tool response
  */
 export async function installClaudeMdTool(args) {
   try {
@@ -43,24 +77,7 @@ export async function installClaudeMdTool(args) {
       // No package.json found, use defaults
     }
 
-    // Detect features from dependencies
-    const features = [];
-    try {
-      const packageJsonPath = path.join(targetPath, 'package.json');
-      const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-      const allDeps = { ...(packageJson.dependencies || {}), ...(packageJson.devDependencies || {}) };
-
-      if (allDeps.worker_threads || pluginName.includes('worker')) {
-        features.push('background-processing');
-      }
-
-      // Default to async-processing for modern plugins
-      if (!features.length) {
-        features.push('async-processing');
-      }
-    } catch {
-      features.push('async-processing');
-    }
+    const features = await detectFeatures(targetPath);
 
     // Get the CLAUDE.md template
     const templatePath = path.join(__dirname, '../../templates/plugin/CLAUDE.md.template');
@@ -100,7 +117,7 @@ export async function installClaudeMdTool(args) {
         const mergedContent = smartMergeClaudeMd(existingContent, newContent, {
           hasMcpSection: existingContent.includes('## MCP Server Integration (CRITICAL)')
         });
-        preview = `**Dry Run Preview**: Smart merge mode\n\n**Changes that would be made:**\n- Update plugin name references to: ${pluginName}\n- Ensure MCP Server Integration section is present\n- Preserve existing customizations\n\n**Merged content preview:**\n\`\`\`\n${mergedContent.substring(0, 500)}...\n\`\`\``;
+        preview = `**Dry Run Preview**: Smart merge mode\n\n**Changes that would be made:**\n- Add or replace the MCP Server Integration section\n- Leave everything else in the file as it is\n\n**Merged content preview:**\n\`\`\`\n${mergedContent.substring(0, 500)}...\n\`\`\``;
       } else {
         const mode = fileExists ? 'Complete replacement' : 'New file creation';
         preview = `**Dry Run Preview**: ${mode}\n\n**File that would be created:**\n\`\`\`\n${newContent.substring(0, 500)}...\n\`\`\``;
@@ -119,7 +136,7 @@ export async function installClaudeMdTool(args) {
 
 ${preview}
 
-To apply these changes, run the command without --dry-run flag.`
+Nothing was written. Run again without dry run to apply.`
           }
         ]
       };
@@ -144,14 +161,10 @@ To apply these changes, run the command without --dry-run flag.`
 **Mode**: Smart merge (preserved existing customizations)
 
 **What was updated:**
-- Ensured MCP Server Integration section is present
-- Updated plugin name references
-- Preserved your existing customizations
-- Added any missing critical sections
+- ${hasMcpSection ? 'Replaced the existing MCP Server Integration section' : 'Added the MCP Server Integration section'}
+- Left everything else in the file as it was
 
-**File location**: ${path.resolve(claudeFilePath)}
-
-You can now use: \`npx metalsmith-plugin-mcp-server install-claude-md\` from Claude to add CLAUDE.md files elegantly to any existing plugin project.`
+**File location**: ${path.resolve(claudeFilePath)}`
           }
         ]
       };
@@ -172,15 +185,7 @@ You can now use: \`npx metalsmith-plugin-mcp-server install-claude-md\` from Cla
 **Features**: ${features.join(', ') || 'none'}
 **Mode**: ${fileExists ? 'Complete replacement' : 'New file creation'}
 
-**File location**: ${path.resolve(claudeFilePath)}
-
-This CLAUDE.md file provides essential context for AI assistants working on your Metalsmith plugin. It includes:
-- MCP server integration instructions  
-- Development workflow commands
-- Plugin-specific architecture notes
-- Quality standards and testing guidelines
-
-You can now ask AI assistants to "check the MCP server for recommendations" and they'll use the proper tools.`
+**File location**: ${path.resolve(claudeFilePath)}`
           }
         ]
       };
@@ -190,7 +195,7 @@ You can now ask AI assistants to "check the MCP server for recommendations" and 
       content: [
         {
           type: 'text',
-          text: `❌ Error installing CLAUDE.md: ${error.message}\n\nStack trace:\n${error.stack}`
+          text: `❌ Error installing CLAUDE.md: ${error.message}`
         }
       ],
       isError: true

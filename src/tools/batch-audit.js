@@ -5,74 +5,12 @@
  * a summary report showing the health status of all plugins.
  */
 
-import { resolve, basename } from 'node:path';
-import { promises as fs } from 'node:fs';
-import { glob } from 'node:fs/promises';
+import { basename } from 'node:path';
 import chalk from 'chalk';
 import ora from 'ora';
 import { auditPlugin } from './audit-plugin.js';
 import { sanitizePath } from '../utils/path-security.js';
-
-/**
- * Check if a directory is a valid plugin directory
- * @param {string} pluginPath - Path to check
- * @returns {Promise<boolean>} True if it's a valid plugin directory
- */
-async function isValidPluginDirectory(pluginPath) {
-  try {
-    const packageJsonPath = resolve(pluginPath, 'package.json');
-    const packageJson = JSON.parse(await fs.readFile(packageJsonPath, 'utf8'));
-
-    // Check if it has metalsmith-plugin keyword or metalsmith- prefix
-    const isMetalsmithPlugin =
-      packageJson.keywords?.includes('metalsmith-plugin') ||
-      packageJson.keywords?.includes('metalsmith') ||
-      packageJson.name?.startsWith('metalsmith-') ||
-      packageJson.name?.includes('test-'); // Include test plugins
-
-    return isMetalsmithPlugin;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Find all plugin directories in a given path
- * @param {string} searchPath - Base path to search
- * @returns {Promise<string[]>} Array of plugin directory paths
- */
-async function findPluginDirectories(searchPath) {
-  const pluginDirs = [];
-
-  try {
-    // Look for directories that might contain plugins
-    const entries = await fs.readdir(searchPath, { withFileTypes: true });
-
-    for (const entry of entries) {
-      if (entry.isDirectory()) {
-        const fullPath = resolve(searchPath, entry.name);
-        if (await isValidPluginDirectory(fullPath)) {
-          pluginDirs.push(fullPath);
-        }
-      }
-    }
-
-    // Also try glob patterns for nested structures
-    const globPattern = resolve(searchPath, '*/package.json');
-    const packageFiles = await Array.fromAsync(glob(globPattern));
-
-    for (const packageFile of packageFiles) {
-      const pluginPath = resolve(packageFile, '..');
-      if (!pluginDirs.includes(pluginPath) && (await isValidPluginDirectory(pluginPath))) {
-        pluginDirs.push(pluginPath);
-      }
-    }
-  } catch (error) {
-    console.warn(chalk.yellow(`Warning: Could not search directory ${searchPath}: ${error.message}`));
-  }
-
-  return pluginDirs.sort();
-}
+import { findPluginDirectories } from '../utils/plugin-discovery.js';
 
 /**
  * Generate summary statistics from batch results
@@ -147,7 +85,9 @@ export async function batchAudit(args) {
   const searchPath = sanitizePath(args.path || '.', process.cwd());
   const results = [];
 
-  console.log(chalk.blue(`\n📊 Running batch audit in ${chalk.bold(searchPath)}...\n`));
+  // Progress goes to stderr (as ora does by default) so stdout carries only
+  // the returned report.
+  console.error(chalk.blue(`\n📊 Running batch audit in ${chalk.bold(searchPath)}...\n`));
 
   // Find all plugin directories
   const findSpinner = ora('Finding plugin directories...').start();
@@ -155,13 +95,11 @@ export async function batchAudit(args) {
   findSpinner.succeed(`Found ${pluginDirs.length} plugin directories`);
 
   if (pluginDirs.length === 0) {
-    const message = 'No plugin directories found';
-    console.log(chalk.yellow(message));
-    return message;
+    return 'No plugin directories found';
   }
 
   // Audit each plugin
-  console.log(chalk.gray('Running audits...\n'));
+  console.error(chalk.gray('Running audits...\n'));
 
   for (const pluginPath of pluginDirs) {
     const pluginName = basename(pluginPath);
@@ -206,32 +144,32 @@ export async function batchAudit(args) {
   // Generate summary
   const summary = generateSummary(results);
 
-  console.log(chalk.blue(`\n📊 Batch Audit Summary\n`));
-  console.log(`Total plugins audited: ${summary.total}`);
+  console.error(chalk.blue(`\n📊 Batch Audit Summary\n`));
+  console.error(`Total plugins audited: ${summary.total}`);
 
   if (summary.excellent > 0) {
-    console.log(chalk.green(`  ✅ Excellent: ${summary.excellent}`));
+    console.error(chalk.green(`  ✅ Excellent: ${summary.excellent}`));
   }
   if (summary.good > 0) {
-    console.log(chalk.green(`  ✅ Good: ${summary.good}`));
+    console.error(chalk.green(`  ✅ Good: ${summary.good}`));
   }
   if (summary.fair > 0) {
-    console.log(chalk.yellow(`  ⚠️  Fair: ${summary.fair}`));
+    console.error(chalk.yellow(`  ⚠️  Fair: ${summary.fair}`));
   }
   if (summary.needsImprovement > 0) {
-    console.log(chalk.red(`  ⚠️  Needs Improvement: ${summary.needsImprovement}`));
+    console.error(chalk.red(`  ⚠️  Needs Improvement: ${summary.needsImprovement}`));
   }
   if (summary.poor > 0) {
-    console.log(chalk.red(`  ❌ Poor: ${summary.poor}`));
+    console.error(chalk.red(`  ❌ Poor: ${summary.poor}`));
   }
   if (summary.failed > 0) {
-    console.log(chalk.red(`  💥 Failed: ${summary.failed}`));
+    console.error(chalk.red(`  💥 Failed: ${summary.failed}`));
   }
 
   const passed = summary.excellent + summary.good;
   const needsAttention = summary.fair + summary.needsImprovement + summary.poor + summary.failed;
 
-  console.log(chalk.blue(`\nSummary: ${passed} plugins passed, ${needsAttention} need attention\n`));
+  console.error(chalk.blue(`\nSummary: ${passed} plugins passed, ${needsAttention} need attention\n`));
 
   // Format output based on requested format
   if (args.output === 'json') {
