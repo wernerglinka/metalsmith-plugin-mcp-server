@@ -106,15 +106,19 @@ export async function validatePlugin(args) {
 }
 
 /**
- * MCP tool: validate a Metalsmith plugin and render the findings as text.
+ * MCP tool: validate a Metalsmith plugin. The findings are returned as a
+ * text report and, for clients that read it, as structured content.
  *
  * @param {Object} args - See validatePlugin
  * @returns {Promise<Object>} MCP tool response
  */
 export async function validatePluginTool(args) {
   try {
-    const { results } = await validatePlugin(args);
-    return { content: [{ type: 'text', text: generateReport(results) }] };
+    const { results, total, score } = await validatePlugin(args);
+    return {
+      content: [{ type: 'text', text: generateReport(results) }],
+      structuredContent: { ...results, total, score }
+    };
   } catch (error) {
     return {
       content: [{ type: 'text', text: `Failed to validate plugin: ${error.message}` }],

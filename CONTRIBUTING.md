@@ -216,7 +216,7 @@ npm test           # unit tests plus end-to-end tests of the server and the CLI
 npm run test:mcp   # smoke scripts that call the server through a real MCP client
 ```
 
-A change to a tool usually touches its implementation in `src/tools/`, its schema in `src/index.js`, its command in `src/cli.js`, its tests, and the docs in `docs/`. Keep them in step in the same change.
+A change to a tool usually touches its implementation in `src/tools/`, its schema in `src/index.js`, its command in `src/cli/commands/` (with its flags and dispatch entry in `src/cli.js`), its tests, and the docs in `docs/`. Keep them in step in the same change.
 
 ### Testing New Template Commands
 

@@ -14,6 +14,26 @@ before calling it. `list-templates`, `get-template`, `show-template` and
 plugin's own npm scripts, and `update-deps` is the only one that reaches
 the network (the npm registry).
 
+Three tools execute code from the plugin they are pointed at, so only
+run them against a plugin you trust: `audit-plugin` (its lint, format,
+test and coverage scripts), `validate` with `functional: true` (its test
+and coverage scripts) and `update-deps` (npm lifecycle scripts, plus the
+test script with `test: true`).
+
+### Structured output
+
+`validate`, `audit-plugin` and `diff-template` declare an MCP
+`outputSchema` and return their findings as `structuredContent` next to
+the text report, so a client can act on the data without parsing text.
+
+| Tool            | `structuredContent`                                                                                                                                |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `validate`      | `passed`, `failed`, `warnings`, `recommendations` (string arrays), `score`, `total`                                                                |
+| `audit-plugin`  | `pluginName`, `overallHealth`, and `results` with `validation`, `linting`, `formatting`, `tests`, `coverage`                                       |
+| `diff-template` | `pluginName`, `summary` (counts per status) and `files`, one entry per file with `target`, `template`, `kind`, `status` and, when drifted, `patch` |
+
+An error response carries `isError` and no structured content.
+
 | Tool                                      | Purpose                                                    |
 | ----------------------------------------- | ---------------------------------------------------------- |
 | [`plugin-scaffold`](#plugin-scaffold)     | Generate a complete plugin structure (new plugins only)    |

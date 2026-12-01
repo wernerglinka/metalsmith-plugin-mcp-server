@@ -29,7 +29,7 @@ import { CHECK_NAMES, DEFAULT_CHECKS, validatePluginTool } from './tools/validat
 import { generateConfigsTool } from './tools/generate-configs.js';
 import { updateDepsTool } from './tools/update-deps.js';
 import { showTemplateTool } from './tools/show-template.js';
-import { auditPlugin } from './tools/audit-plugin.js';
+import { auditPluginTool } from './tools/audit-plugin.js';
 import { listTemplatesTool } from './tools/list-templates.js';
 import { getTemplateTool } from './tools/get-template.js';
 import { installClaudeMdTool } from './tools/install-claude-md.js';
@@ -65,6 +65,54 @@ const server = new McpServer({
  */
 const READ_ONLY = { readOnlyHint: true, openWorldHint: false };
 const WRITES_FILES = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
+
+/**
+ * Output schemas for the tools whose findings a client is likely to act on.
+ * Each of these tools returns the same data as `structuredContent` next to
+ * its text report.
+ */
+const VALIDATE_OUTPUT = {
+  passed: z.array(z.string()).describe('Requirements that are met'),
+  failed: z.array(z.string()).describe('Must-fix findings'),
+  warnings: z.array(z.string()).describe('Quality concerns'),
+  recommendations: z.array(z.string()).describe('Optional improvements, with the command to run where one exists'),
+  total: z.number().describe('Number of scored items: passed, failed and warnings'),
+  score: z.number().describe('Quality score, 0 to 100. Recommendations do not lower it')
+};
+
+const AUDIT_OUTPUT = {
+  pluginName: z.string(),
+  overallHealth: z.enum(['EXCELLENT', 'GOOD', 'FAIR', 'NEEDS IMPROVEMENT', 'POOR']),
+  results: z.object({
+    validation: z.object({ score: z.number().nullable(), passed: z.boolean() }),
+    linting: z.object({ passed: z.boolean(), fixed: z.boolean() }),
+    formatting: z.object({ passed: z.boolean(), fixed: z.boolean() }),
+    tests: z.object({
+      passed: z.boolean(),
+      stats: z.object({
+        passing: z.number().optional(),
+        failing: z.number().optional(),
+        total: z.number().optional()
+      })
+    }),
+    coverage: z.object({ percentage: z.number().nullable(), passed: z.boolean() })
+  })
+};
+
+const DIFF_OUTPUT = {
+  pluginName: z.string(),
+  summary: z.object({ matches: z.number(), drifted: z.number(), missing: z.number(), errors: z.number() }),
+  files: z.array(
+    z.object({
+      target: z.string().describe('File path inside the plugin'),
+      template: z.string().describe('Scaffold template it is compared with'),
+      kind: z.enum(['structural', 'content', 'static']).optional(),
+      status: z.enum(['matches', 'missing', 'drifted', 'error']),
+      patch: z.string().optional().describe('Unified diff for a drifted file, truncated when long'),
+      message: z.string().optional().describe('Why the comparison failed, for status error')
+    })
+  )
+};
 
 server.registerTool(
   'plugin-scaffold',
@@ -109,7 +157,7 @@ server.registerTool(
   {
     annotations: { title: 'Validate plugin', ...WRITES_FILES },
     description:
-      "Check an existing Metalsmith plugin against quality standards. Read-only unless functional is set, which runs the plugin's test and coverage scripts.",
+      "Check an existing Metalsmith plugin against quality standards. Read-only unless functional is set, which executes the plugin's own npm test and coverage scripts, so only set it for a plugin you trust.",
     inputSchema: {
       path: z.string().describe('Path to the plugin directory'),
       checks: z
@@ -120,7 +168,8 @@ server.registerTool(
         .boolean()
         .default(false)
         .describe('Run functional checks (executes test/coverage commands rather than just inspecting config).')
-    }
+    },
+    outputSchema: VALIDATE_OUTPUT
   },
   (args) => validatePluginTool(args)
 );
@@ -213,7 +262,8 @@ server.registerTool(
         .describe(
           'Optional filter — restrict the diff to specific templates by template path (e.g. "plugin/package.json.template") or target path (e.g. ".github/workflows/test.yml"). Omit to diff every tracked template.'
         )
-    }
+    },
+    outputSchema: DIFF_OUTPUT
   },
   (args) => diffTemplateTool(args)
 );
@@ -223,7 +273,7 @@ server.registerTool(
   {
     annotations: { title: 'Update dependencies', readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     description:
-      'Update dependencies in Metalsmith plugin(s) using npm outdated and npm install. Unless dryRun is set, this runs npm install in the target, which executes package lifecycle scripts; only run it against a plugin you trust.',
+      'Update dependencies in Metalsmith plugin(s) using npm outdated and npm install. Unless dryRun is set, this runs npm install in the target, which executes package lifecycle scripts, and with test set it also runs the test script of that plugin; only run it against a plugin you trust.',
     inputSchema: {
       path: z.string().default('.').describe('Plugin directory or parent containing plugins'),
       major: z.boolean().default(false).describe('Include major version updates (default: minor/patch only)'),
@@ -244,13 +294,10 @@ server.registerTool(
       path: z.string().default('.').describe('Plugin directory path'),
       fix: z.boolean().default(false).describe('Apply automatic fixes where possible'),
       output: z.enum(['console', 'markdown', 'json']).default('console').describe('Output format for the audit report')
-    }
+    },
+    outputSchema: AUDIT_OUTPUT
   },
-  async (args) => {
-    // auditPlugin returns a raw string; wrap in the MCP CallToolResult shape.
-    const text = await auditPlugin(args);
-    return { content: [{ type: 'text', text }] };
-  }
+  (args) => auditPluginTool(args)
 );
 
 async function main() {

@@ -93,7 +93,9 @@ find. But default to reading.
 Provides MCP tools and an equivalent CLI for scaffolding and validating
 Metalsmith plugins. Each tool implementation lives in `src/tools/<name>.js`
 and is wired into the MCP dispatcher in [src/index.js](src/index.js) and
-into the CLI in [src/cli.js](src/cli.js).
+into the CLI. [src/cli.js](src/cli.js) only parses arguments and
+dispatches; each command lives in `src/cli/commands/<name>.js`, with
+shared prompting and printing helpers in `src/cli/io.js`.
 
 Currently exposed tools: `plugin-scaffold`, `validate`, `configs`,
 `update-deps`, `show-template`, `list-templates`, `get-template`,
@@ -153,7 +155,7 @@ drift:
 
 1. Tool implementation — `src/tools/<name>.js`
 2. MCP schema — `src/index.js` (`registerTool` call)
-3. CLI command — `src/cli.js`
+3. CLI command — `src/cli/commands/<name>.js`, plus its flags and dispatch entry in `src/cli.js` and the help text in `src/cli/help.js`
 4. Tests — `test/<name>.test.js`
 5. User-facing docs — [README.md](README.md), [docs/tools.md](docs/tools.md),
    [docs/cli.md](docs/cli.md), [docs/setup.md](docs/setup.md), and this

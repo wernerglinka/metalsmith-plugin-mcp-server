@@ -128,14 +128,15 @@ function extractCoverage(output) {
 }
 
 /**
- * Run plugin audit
+ * Run a plugin audit and return the findings as data.
+ *
  * @param {Object} args - Tool arguments
- * @param {string} args.path - Plugin directory path
- * @param {boolean} args.fix - Apply automatic fixes
- * @param {string} args.output - Output format
- * @returns {Promise<string>} Audit report
+ * @param {string} [args.path='.'] - Plugin directory path
+ * @param {boolean} [args.fix=false] - Apply automatic fixes
+ * @returns {Promise<{pluginName: string, results: Object, overallHealth: string}>}
+ *   Per-check results and the overall health label
  */
-export async function auditPlugin(args) {
+export async function runAudit(args) {
   const pluginPath = sanitizePath(args.path || '.', process.cwd());
   const pluginName = basename(pluginPath);
   const results = {
@@ -171,7 +172,7 @@ export async function auditPlugin(args) {
     const { success, stdout } = await runNpm(['run', lintScript], pluginPath);
 
     results.linting.passed = success;
-    results.linting.fixed = args.fix && stdout.includes('fixed');
+    results.linting.fixed = Boolean(args.fix) && stdout.includes('fixed');
 
     if (success) {
       lintSpinner.succeed(results.linting.fixed ? 'Linting: Fixed issues' : 'Linting: Passed');
@@ -187,7 +188,7 @@ export async function auditPlugin(args) {
     const { success } = await runNpm(['run', formatScript], pluginPath);
 
     results.formatting.passed = success;
-    results.formatting.fixed = args.fix;
+    results.formatting.fixed = Boolean(args.fix);
 
     if (success) {
       formatSpinner.succeed(results.formatting.fixed ? 'Formatting: Fixed' : 'Formatting: Clean');
@@ -234,14 +235,53 @@ export async function auditPlugin(args) {
   const overallHealth = calculateOverallHealth(results);
   console.error(chalk.blue(`\n📊 Overall Health: ${getHealthLabel(overallHealth)}\n`));
 
-  // Format output based on requested format
-  if (args.output === 'json') {
+  return { pluginName, results, overallHealth };
+}
+
+/**
+ * Render audit findings in the requested format.
+ *
+ * @param {{pluginName: string, results: Object, overallHealth: string}} audit - Result of runAudit
+ * @param {string} [output='console'] - 'console', 'markdown' or 'json'
+ * @returns {string} The report
+ */
+export function formatAuditReport(audit, output = 'console') {
+  const { pluginName, results, overallHealth } = audit;
+  if (output === 'json') {
     return JSON.stringify({ pluginName, results, overallHealth }, null, 2);
-  } else if (args.output === 'markdown') {
-    return generateMarkdownReport(pluginName, results, overallHealth);
-  } else {
-    return generateConsoleReport(results, overallHealth);
   }
+  if (output === 'markdown') {
+    return generateMarkdownReport(pluginName, results, overallHealth);
+  }
+  return generateConsoleReport(results, overallHealth);
+}
+
+/**
+ * Run a plugin audit and return the report as text.
+ *
+ * @param {Object} args - Tool arguments
+ * @param {string} [args.path='.'] - Plugin directory path
+ * @param {boolean} [args.fix=false] - Apply automatic fixes
+ * @param {string} [args.output='console'] - Output format
+ * @returns {Promise<string>} Audit report
+ */
+export async function auditPlugin(args) {
+  return formatAuditReport(await runAudit(args), args.output);
+}
+
+/**
+ * MCP tool: audit a plugin, returning the report as text and the findings
+ * as structured content.
+ *
+ * @param {Object} args - See auditPlugin
+ * @returns {Promise<Object>} MCP tool response
+ */
+export async function auditPluginTool(args) {
+  const audit = await runAudit(args);
+  return {
+    content: [{ type: 'text', text: formatAuditReport(audit, args.output) }],
+    structuredContent: audit
+  };
 }
 
 /**

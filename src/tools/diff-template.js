@@ -247,6 +247,41 @@ function formatReport(pluginPath, pkg, results) {
 }
 
 /**
+ * Flatten the diff results into one entry per file for structured output.
+ *
+ * @param {string} pluginPath - Plugin directory
+ * @param {Object} pkg - Parsed package.json
+ * @param {Object} results - Result of diffAll
+ * @returns {{pluginName: string, summary: Object, files: Object[]}} Per-file status and counts
+ */
+function toStructured(pluginPath, pkg, results) {
+  const entry = (status) => (e) => ({
+    target: e.target,
+    template: e.template,
+    ...(e.kind ? { kind: e.kind } : {}),
+    status,
+    ...(e.patch ? { patch: truncatePatch(e.patch) } : {}),
+    ...(e.message ? { message: e.message } : {})
+  });
+
+  return {
+    pluginName: pkg.name || path.basename(pluginPath),
+    summary: {
+      matches: results.matches.length,
+      drifted: results.drifted.length,
+      missing: results.missing.length,
+      errors: results.errors.length
+    },
+    files: [
+      ...results.missing.map(entry('missing')),
+      ...results.drifted.map(entry('drifted')),
+      ...results.matches.map(entry('matches')),
+      ...results.errors.map(entry('error'))
+    ]
+  };
+}
+
+/**
  * Diff Template Tool — main entry point.
  */
 export async function diffTemplateTool(args) {
@@ -282,5 +317,5 @@ export async function diffTemplateTool(args) {
   const results = await diffAll(pluginPath, templateData, only);
   const report = formatReport(pluginPath, pkg, results);
 
-  return { content: [{ type: 'text', text: report }] };
+  return { content: [{ type: 'text', text: report }], structuredContent: toStructured(pluginPath, pkg, results) };
 }

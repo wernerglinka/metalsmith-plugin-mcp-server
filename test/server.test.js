@@ -126,4 +126,50 @@ describe('MCP server', () => {
     );
     assert.ok(dryRun.includes('Dry Run'));
   });
+
+  it('declares output schemas for the tools that return findings', () => {
+    const withSchema = tools.filter((tool) => tool.outputSchema).map((tool) => tool.name);
+    assert.deepEqual(withSchema.sort(), ['audit-plugin', 'diff-template', 'validate']);
+  });
+
+  it('returns findings as structured content next to the text report', async () => {
+    const scaffold = await client.callTool({
+      name: 'plugin-scaffold',
+      arguments: { name: 'metalsmith-structured-test', description: 'Structured output test', outputPath: tmpDir }
+    });
+    assert.notEqual(scaffold.isError, true, text(scaffold));
+    const pluginPath = path.join(tmpDir, 'metalsmith-structured-test');
+
+    // The SDK client checks structuredContent against the declared schema,
+    // so a mismatch fails the call itself.
+    const validation = await client.callTool({ name: 'validate', arguments: { path: pluginPath } });
+    assert.deepEqual(validation.structuredContent.failed, []);
+    assert.ok(validation.structuredContent.passed.length > 0);
+    assert.match(text(validation), new RegExp(`Quality score: ${validation.structuredContent.score}%`));
+
+    const diff = await client.callTool({ name: 'diff-template', arguments: { path: pluginPath } });
+    const { summary, files } = diff.structuredContent;
+    assert.equal(files.length, summary.matches + summary.drifted + summary.missing + summary.errors);
+    assert.equal(summary.missing, 0);
+    assert.ok(files.every((file) => file.target && file.status));
+
+    await fs.unlink(path.join(pluginPath, 'biome.json'));
+    const afterDelete = await client.callTool({ name: 'diff-template', arguments: { path: pluginPath } });
+    assert.deepEqual(
+      afterDelete.structuredContent.files.filter((file) => file.status === 'missing').map((file) => file.target),
+      ['biome.json']
+    );
+
+    // No node_modules in the scaffold, so the scripts fail; the shape still has to hold.
+    const audit = await client.callTool({ name: 'audit-plugin', arguments: { path: pluginPath, output: 'json' } });
+    assert.notEqual(audit.isError, true, text(audit));
+    assert.equal(audit.structuredContent.pluginName, 'metalsmith-structured-test');
+    assert.deepEqual(JSON.parse(text(audit)), audit.structuredContent);
+  });
+
+  it('returns an error without structured content for a missing plugin', async () => {
+    const result = await client.callTool({ name: 'validate', arguments: { path: path.join(tmpDir, 'nope') } });
+    assert.equal(result.isError, true);
+    assert.equal(result.structuredContent, undefined);
+  });
 });
