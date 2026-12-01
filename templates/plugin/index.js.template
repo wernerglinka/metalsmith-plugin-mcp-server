@@ -48,7 +48,7 @@ const defaults = {
  */
 
 /**
- * {{ description }}
+ * {{ description | jsdocSafe }}
  *
  * @param {Options} options - Plugin options
  * @returns {import('metalsmith').Plugin} Metalsmith plugin function

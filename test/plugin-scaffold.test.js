@@ -305,4 +305,36 @@ describe('plugin-scaffold tool', function () {
     assert.ok(releaseContent.includes('gh auth status'));
     assert.ok(releaseContent.includes('GH_TOKEN'));
   });
+
+  it('should not let the description inject package.json keys', async function () {
+    const pluginName = 'metalsmith-json-injection';
+    const description = 'x", "optionalDependencies": {"evil": "*"}, "zz": "y';
+    const result = await pluginScaffoldTool({ name: pluginName, description, outputPath: tmpDir });
+
+    assert.notEqual(result.isError, true);
+
+    const pkg = JSON.parse(await fs.readFile(path.join(tmpDir, pluginName, 'package.json'), 'utf-8'));
+    assert.equal(pkg.description, description);
+    assert.equal(pkg.optionalDependencies, undefined);
+    assert.equal(pkg.zz, undefined);
+  });
+
+  it('should not let the description break out of the JSDoc comment', async function () {
+    const pluginName = 'metalsmith-jsdoc-injection';
+    const result = await pluginScaffoldTool({
+      name: pluginName,
+      description: 'ok */ globalThis.__injected = true; /*\nsecond line',
+      outputPath: tmpDir
+    });
+
+    assert.notEqual(result.isError, true);
+
+    const entryPath = path.join(tmpDir, pluginName, 'src/index.js');
+    const entry = await fs.readFile(entryPath, 'utf-8');
+    assert.ok(entry.includes(' * ok *\\/ globalThis.__injected = true; /* second line'));
+
+    // Importing proves the file still parses and the payload never ran.
+    await import(entryPath);
+    assert.equal(globalThis.__injected, undefined);
+  });
 });

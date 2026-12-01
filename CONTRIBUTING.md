@@ -36,15 +36,18 @@ To set up your development environment:
 
 1. Fork the repository on GitHub
 2. Clone your fork locally:
+
    ```bash
    git clone https://github.com/your-username/metalsmith-plugin-mcp-server.git
    cd metalsmith-plugin-mcp-server
    ```
 3. Install dependencies:
+
    ```bash
    npm install
    ```
 4. Run tests to ensure everything works:
+
    ```bash
    npm test
    ```

@@ -31,6 +31,16 @@ env.addFilter('removePrefix', (str, prefix) => {
   return str.startsWith(prefix) ? str.slice(prefix.length) : str;
 });
 
+// Make a caller-supplied string safe to place inside a JSDoc block comment.
+// Breaking up `*/` stops the text from closing the comment and landing in
+// executable code; collapsing line breaks keeps it on the ` * ` line.
+env.addFilter('jsdocSafe', (str) => {
+  if (typeof str !== 'string') {
+    return str;
+  }
+  return str.replace(/\s*[\r\n]+\s*/g, ' ').replace(/\*\//g, '*\\/');
+});
+
 /**
  * Render template using Nunjucks
  *

@@ -112,7 +112,7 @@ async function generateBiomeConfig(outputPath) {
   }
 
   const config = {
-    $schema: 'https://biomejs.dev/schemas/2.4.12/schema.json',
+    $schema: 'https://biomejs.dev/schemas/2.6.9/schema.json',
     vcs: {
       enabled: true,
       clientKind: 'git',
@@ -149,7 +149,7 @@ async function generateBiomeConfig(outputPath) {
     linter: {
       enabled: true,
       rules: {
-        recommended: true,
+        preset: 'recommended',
         complexity: {
           useArrowFunction: 'off',
           useOptionalChain: 'off'

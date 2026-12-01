@@ -15,23 +15,23 @@ For installing the server in Claude Desktop or Claude Code see
 npx metalsmith-plugin-mcp-server <command> [args]
 ```
 
-| Command | Purpose |
-|---------|---------|
-| `help` | Show CLI help |
-| `version` | Show server version |
-| `config` | Show current configuration |
-| `server` | Start the MCP server (used by Claude Desktop/Code) |
-| `scaffold [name] [description] [path]` | Scaffold a new plugin |
-| `validate [path] [--functional]` | Validate a plugin |
-| `audit [path] [--fix] [--output=...]` | Audit one plugin |
-| `batch-audit [path] [--fix] [--output=...]` | Audit every plugin in a directory |
-| `configs [path]` | Generate config files |
-| `show-template <type>` | Display a config template |
-| `list-templates` | List all retrievable templates |
-| `get-template <name>` | Print a template's content |
-| `install-claude-md [path] [--replace] [--dry-run]` | Install or merge CLAUDE.md |
-| `update-deps [path] [--install] [--test]` | Update dependencies |
-| `diff-template [path] [--templates=a,b]` | Diff plugin against current scaffold |
+| Command                                            | Purpose                                            |
+| -------------------------------------------------- | -------------------------------------------------- |
+| `help`                                             | Show CLI help                                      |
+| `version`                                          | Show server version                                |
+| `config`                                           | Show current configuration                         |
+| `server`                                           | Start the MCP server (used by Claude Desktop/Code) |
+| `scaffold [name] [description] [path]`             | Scaffold a new plugin                              |
+| `validate [path] [--functional]`                   | Validate a plugin                                  |
+| `audit [path] [--fix] [--output=...]`              | Audit one plugin                                   |
+| `batch-audit [path] [--fix] [--output=...]`        | Audit every plugin in a directory                  |
+| `configs [path]`                                   | Generate config files                              |
+| `show-template <type>`                             | Display a config template                          |
+| `list-templates`                                   | List all retrievable templates                     |
+| `get-template <name>`                              | Print a template's content                         |
+| `install-claude-md [path] [--replace] [--dry-run]` | Install or merge CLAUDE.md                         |
+| `update-deps [path] [--install] [--test]`          | Update dependencies                                |
+| `diff-template [path] [--templates=a,b]`           | Diff plugin against current scaffold               |
 
 Most commands run in **guided mode** if you omit required parameters —
 they'll prompt you. **Expert mode** is positional: pass everything on
@@ -86,12 +86,12 @@ Example recommendation lines:
 The validator flags external packages with native Metalsmith
 equivalents:
 
-| External | Replace with |
-|----------|--------------|
-| `debug` | `metalsmith.debug()` |
-| `minimatch` | `metalsmith.match()` |
-| `process.env` | `metalsmith.env()` |
-| `path.join` | `metalsmith.path()` |
+| External      | Replace with         |
+| ------------- | -------------------- |
+| `debug`       | `metalsmith.debug()` |
+| `minimatch`   | `metalsmith.match()` |
+| `process.env` | `metalsmith.env()`   |
+| `path.join`   | `metalsmith.path()`  |
 
 ### CLAUDE.md awareness
 
@@ -234,12 +234,12 @@ home directory to set defaults for new plugins:
 
 Available defaults:
 
-| Option | Type | Default | Description |
-|--------|------|---------|-------------|
-| `license` | `string` | `'MIT'` | Default license |
-| `author` | `string` | `''` | Default author |
-| `outputPath` | `string` | `'.'` | Default output directory |
-| `features` | `string[]` | `['async-processing']` | Default features |
+| Option       | Type       | Default                | Description              |
+| ------------ | ---------- | ---------------------- | ------------------------ |
+| `license`    | `string`   | `'MIT'`                | Default license          |
+| `author`     | `string`   | `''`                   | Default author           |
+| `outputPath` | `string`   | `'.'`                  | Default output directory |
+| `features`   | `string[]` | `['async-processing']` | Default features         |
 
 ## Per-plugin validation rules: `.metalsmith-plugin-validation.json`
 

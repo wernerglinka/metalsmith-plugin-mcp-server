@@ -1,6 +1,6 @@
 # Metalsmith Plugin MCP Server — Development Context
 
-This file gives Claude what it needs to work in *this* repo. Project overview,
+This file gives Claude what it needs to work in _this_ repo. Project overview,
 release notes, and migration steps live in [README.md](README.md),
 [CHANGELOG.md](CHANGELOG.md), [RELEASE.md](RELEASE.md), and
 [MIGRATION.md](MIGRATION.md) respectively — don't duplicate them here.

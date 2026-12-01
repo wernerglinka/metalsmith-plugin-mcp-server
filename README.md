@@ -61,25 +61,25 @@ npx metalsmith-plugin-mcp-server validate ./metalsmith-my-plugin
 claude mcp add metalsmith-plugin npx "metalsmith-plugin-mcp-server@latest" "server"
 ```
 
-Then in Claude: *"Create a Metalsmith plugin called metalsmith-json-feed
-that generates JSON feeds from markdown files."* See
+Then in Claude: _"Create a Metalsmith plugin called metalsmith-json-feed
+that generates JSON feeds from markdown files."_ See
 [docs/setup.md](docs/setup.md) for the full setup, including Claude
 Desktop config.
 
 ## Available tools
 
-| Tool | What it does |
-|------|--------------|
-| `plugin-scaffold` | Generate a complete plugin (src/, test/, package.json, README.md, CLAUDE.md, GitHub workflows). Use only for new plugins in an empty directory. |
-| `validate` | Check an existing plugin against 17 quality checks (structure, tests, docs, package shape, native methods, marketing language, hardcoded values, etc.) |
-| `audit-plugin` | Validation + lint + tests + coverage in one health report |
-| `configs` | Generate config files (biome.json, .release-it.json, .editorconfig, .gitignore) |
-| `show-template` | Display a canonical config template (release-it, package-scripts, biome, etc.) |
-| `list-templates` | List every template the server can hand back |
-| `get-template` | Retrieve a specific template file verbatim |
-| `install-claude-md` | Add or smart-merge a CLAUDE.md into an existing plugin |
-| `diff-template` | Detect drift between a plugin and the current scaffold templates |
-| `update-deps` | Update dependencies via npm-check-updates |
+| Tool                | What it does                                                                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `plugin-scaffold`   | Generate a complete plugin (src/, test/, package.json, README.md, CLAUDE.md, GitHub workflows). Use only for new plugins in an empty directory.        |
+| `validate`          | Check an existing plugin against 17 quality checks (structure, tests, docs, package shape, native methods, marketing language, hardcoded values, etc.) |
+| `audit-plugin`      | Validation + lint + tests + coverage in one health report                                                                                              |
+| `configs`           | Generate config files (biome.json, .release-it.json, .editorconfig, .gitignore)                                                                        |
+| `show-template`     | Display a canonical config template (release-it, package-scripts, biome, etc.)                                                                         |
+| `list-templates`    | List every template the server can hand back                                                                                                           |
+| `get-template`      | Retrieve a specific template file verbatim                                                                                                             |
+| `install-claude-md` | Add or smart-merge a CLAUDE.md into an existing plugin                                                                                                 |
+| `diff-template`     | Detect drift between a plugin and the current scaffold templates                                                                                       |
+| `update-deps`       | Update dependencies via npm-check-updates                                                                                                              |
 
 The CLI adds `batch-audit` for processing every plugin in a directory.
 
