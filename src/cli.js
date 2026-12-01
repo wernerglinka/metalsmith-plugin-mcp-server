@@ -117,7 +117,7 @@ function showHelp() {
   console.warn('  list-templates                List all available templates');
   console.warn('  get-template [name]           Get specific template content (e.g., plugin/CLAUDE.md)');
   console.warn('  install-claude-md [path] [--replace] [--dry-run] Install CLAUDE.md with AI assistant instructions');
-  console.warn('  update-deps [path] [--install] [--test] Update dependencies in plugin(s)');
+  console.warn('  update-deps [path] [--major] [--install] [--test] Update dependencies in plugin(s)');
   console.warn('  diff-template [path] [--templates=a,b] Diff plugin against current scaffold templates\n');
 
   console.warn(chalk.gray('Note: Commands can be run in guided mode by omitting parameters\n'));
@@ -142,6 +142,7 @@ function showHelp() {
   console.warn('  npx metalsmith-plugin-mcp-server update-deps ./plugins     # Update all plugins');
   console.warn('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin   # Update single plugin');
   console.warn('  npx metalsmith-plugin-mcp-server update-deps ./ --install --test # Update, install & test');
+  console.warn('  npx metalsmith-plugin-mcp-server update-deps ./my-plugin --major # Include major versions');
   console.warn('  npx metalsmith-plugin-mcp-server diff-template ./my-plugin # Show drift from latest scaffold');
   console.warn(
     '  npx metalsmith-plugin-mcp-server diff-template . --templates=plugin/package.json.template # Diff one file\n'
@@ -857,11 +858,15 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
  * Update dependencies in Metalsmith plugin(s)
  * Uses npm outdated to find updates and npm install to apply them
  * @param {string} path - Path to plugin directory or parent directory containing plugins
- * @param {boolean} install - Auto-install updates after applying them
- * @param {boolean} test - Run tests after installing updates
+ * @param {Object} options - Update options
+ * @param {boolean} options.install - Auto-install updates after applying them
+ * @param {boolean} options.test - Run tests after installing updates
+ * @param {boolean} options.major - Include major version updates
  * @returns {Promise<void>}
  */
-async function runUpdateDeps(userPath, install = false, test = false) {
+async function runUpdateDeps(userPath, options = {}) {
+  const { install = false, test = false, major = false } = options;
+
   // Interactive mode if path is missing
   let path = userPath;
   if (!path) {
@@ -889,7 +894,7 @@ async function runUpdateDeps(userPath, install = false, test = false) {
     const { updateDepsTool } = await import('./tools/update-deps.js');
     const result = await updateDepsTool({
       path,
-      major: false, // Only minor/patch updates by default
+      major, // Minor/patch only unless --major is passed
       dryRun: false,
       install,
       test
@@ -1015,10 +1020,14 @@ switch (command) {
 
   case 'update-deps':
     {
-      const path = args[1];
-      const install = args.includes('--install');
-      const test = args.includes('--test');
-      runUpdateDeps(path, install, test);
+      // First non-flag argument, so `update-deps --major` without a path
+      // still falls through to the guided prompt.
+      const path = args.slice(1).find((arg) => !arg.startsWith('--'));
+      runUpdateDeps(path, {
+        install: args.includes('--install'),
+        test: args.includes('--test'),
+        major: args.includes('--major')
+      });
     }
     break;
 

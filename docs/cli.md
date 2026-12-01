@@ -15,23 +15,23 @@ For installing the server in Claude Desktop or Claude Code see
 npx metalsmith-plugin-mcp-server <command> [args]
 ```
 
-| Command                                            | Purpose                                            |
-| -------------------------------------------------- | -------------------------------------------------- |
-| `help`                                             | Show CLI help                                      |
-| `version`                                          | Show server version                                |
-| `config`                                           | Show current configuration                         |
-| `server`                                           | Start the MCP server (used by Claude Desktop/Code) |
-| `scaffold [name] [description] [path]`             | Scaffold a new plugin                              |
-| `validate [path] [--functional]`                   | Validate a plugin                                  |
-| `audit [path] [--fix] [--output=...]`              | Audit one plugin                                   |
-| `batch-audit [path] [--fix] [--output=...]`        | Audit every plugin in a directory                  |
-| `configs [path]`                                   | Generate config files                              |
-| `show-template <type>`                             | Display a config template                          |
-| `list-templates`                                   | List all retrievable templates                     |
-| `get-template <name>`                              | Print a template's content                         |
-| `install-claude-md [path] [--replace] [--dry-run]` | Install or merge CLAUDE.md                         |
-| `update-deps [path] [--install] [--test]`          | Update dependencies                                |
-| `diff-template [path] [--templates=a,b]`           | Diff plugin against current scaffold               |
+| Command                                             | Purpose                                            |
+| --------------------------------------------------- | -------------------------------------------------- |
+| `help`                                              | Show CLI help                                      |
+| `version`                                           | Show server version                                |
+| `config`                                            | Show current configuration                         |
+| `server`                                            | Start the MCP server (used by Claude Desktop/Code) |
+| `scaffold [name] [description] [path]`              | Scaffold a new plugin                              |
+| `validate [path] [--functional]`                    | Validate a plugin                                  |
+| `audit [path] [--fix] [--output=...]`               | Audit one plugin                                   |
+| `batch-audit [path] [--fix] [--output=...]`         | Audit every plugin in a directory                  |
+| `configs [path]`                                    | Generate config files                              |
+| `show-template <type>`                              | Display a config template                          |
+| `list-templates`                                    | List all retrievable templates                     |
+| `get-template <name>`                               | Print a template's content                         |
+| `install-claude-md [path] [--replace] [--dry-run]`  | Install or merge CLAUDE.md                         |
+| `update-deps [path] [--major] [--install] [--test]` | Update dependencies                                |
+| `diff-template [path] [--templates=a,b]`            | Diff plugin against current scaffold               |
 
 Most commands run in **guided mode** if you omit required parameters —
 they'll prompt you. **Expert mode** is positional: pass everything on
@@ -178,8 +178,11 @@ merge algorithm.
 Update dependencies in a plugin (or every plugin in a parent directory).
 
 ```bash
-# Show what's available to update
+# Apply minor and patch updates
 npx metalsmith-plugin-mcp-server update-deps ./my-plugin
+
+# Include major versions
+npx metalsmith-plugin-mcp-server update-deps ./my-plugin --major
 
 # Update, install, and run tests in one go
 npx metalsmith-plugin-mcp-server update-deps ./my-plugin --install --test

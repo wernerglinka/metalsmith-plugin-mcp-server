@@ -46,7 +46,7 @@ npx metalsmith-plugin-mcp-server install-claude-md
 # Preview CLAUDE.md changes before applying
 npx metalsmith-plugin-mcp-server install-claude-md --dry-run
 
-# Update dependencies (dry run)
+# Update dependencies (minor and patch)
 npx metalsmith-plugin-mcp-server update-deps ./my-plugin
 
 # Update and install dependencies
