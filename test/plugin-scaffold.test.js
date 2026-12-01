@@ -420,4 +420,24 @@ describe('plugin-scaffold tool', function () {
     const metadata = generateMetadata({ contents: Buffer.from('hello') }, 'posts/one.md', {});
     assert.deepEqual(metadata, { path: 'posts/one.md', extension: 'md', bytes: 5 });
   });
+
+  it('should write the author into package.json and the LICENSE', async function () {
+    const pluginName = 'metalsmith-author-test';
+    const result = await pluginScaffoldTool({
+      name: pluginName,
+      description: 'A test plugin',
+      author: 'Jane "JD" Doe <jane@example.com>',
+      outputPath: tmpDir
+    });
+
+    assert.notEqual(result.isError, true);
+
+    const pluginPath = path.join(tmpDir, pluginName);
+    const pkg = JSON.parse(await fs.readFile(path.join(pluginPath, 'package.json'), 'utf-8'));
+    assert.equal(pkg.author, 'Jane "JD" Doe <jane@example.com>');
+
+    const license = await fs.readFile(path.join(pluginPath, 'LICENSE'), 'utf-8');
+    assert.ok(license.includes(`Copyright (c) ${new Date().getFullYear()} Jane "JD" Doe\n`));
+    assert.equal(license.includes('jane@example.com'), false);
+  });
 });

@@ -37,6 +37,8 @@ describe('diff-template tool', function () {
     const text = result.content[0].text;
     assert.ok(text.includes('Matches scaffold:'), 'should list matched files');
     assert.ok(text.includes('biome.json'), 'biome.json should be a static config that matches');
+    assert.ok(text.includes('0 drifted'), `a fresh scaffold must not report drift:\n${text}`);
+    assert.ok(text.includes('0 missing'), `a fresh scaffold must not report missing files:\n${text}`);
   });
 
   it('detects a drifted file and emits a unified diff', async function () {

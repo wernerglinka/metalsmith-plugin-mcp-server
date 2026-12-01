@@ -50,14 +50,14 @@ Generates:
 
 ### Options
 
-| Option        | Type       | Default                              | Description                                                                                        |
-| ------------- | ---------- | ------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `name`        | `string`   | **required**                         | Plugin name. Used exactly as provided — the tool never auto-adds a `metalsmith-` prefix.           |
-| `description` | `string`   | **required**                         | What the plugin does. Required so Claude isn't tempted to infer functionality from the name.       |
-| `features`    | `string[]` | `['async-processing']`               | Any of `async-processing`, `background-processing`, `metadata-generation`. Exact strings required. |
-| `outputPath`  | `string`   | `'.'`                                | Directory where `name/` will be created                                                            |
-| `author`      | `string`   | from `.metalsmith-plugin-mcp` or git | Plugin author                                                                                      |
-| `license`     | `string`   | `'MIT'`                              | `'MIT'`, `'Apache-2.0'`, `'ISC'`, `'BSD-3-Clause'`, `'UNLICENSED'`                                 |
+| Option        | Type       | Default                              | Description                                                                                                   |
+| ------------- | ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `name`        | `string`   | **required**                         | Plugin name. Used exactly as provided — the tool never auto-adds a `metalsmith-` prefix.                      |
+| `description` | `string`   | **required**                         | What the plugin does. Required so Claude isn't tempted to infer functionality from the name.                  |
+| `features`    | `string[]` | `['async-processing']`               | Any of `async-processing`, `background-processing`, `metadata-generation`. Exact strings required.            |
+| `outputPath`  | `string`   | `'.'`                                | Directory where `name/` will be created                                                                       |
+| `author`      | `string`   | from `.metalsmith-plugin-mcp` or git | Plugin author as `Name <email>`. Falls back to `.metalsmith-plugin-mcp`, then git `user.name` / `user.email`. |
+| `license`     | `string`   | `'MIT'`                              | `'MIT'`, `'Apache-2.0'`, `'ISC'`, `'BSD-3-Clause'`, `'UNLICENSED'`                                            |
 
 ### Features
 

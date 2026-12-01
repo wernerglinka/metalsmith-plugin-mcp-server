@@ -23,6 +23,7 @@ import chalk from 'chalk'; // Colored terminal output
 import { copyTemplate } from '../utils/template.js';
 import { generatePluginStructure } from '../utils/structure.js';
 import { sanitizePath } from '../utils/path-security.js';
+import { authorName, resolveAuthor } from '../utils/user-config.js';
 
 // Get the directory containing this file (needed for finding templates)
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -38,20 +39,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * @param {string} args.description - Required description of what the plugin does
  * @param {string[]} [args.features=[]] - Additional features to include
  * @param {string} [args.outputPath='.'] - Output directory path
- * @param {string} [args.author='Your Name'] - Plugin author
+ * @param {string} [args.author] - Plugin author; falls back to .metalsmith-plugin-mcp, then git config
  * @param {string} [args.license='MIT'] - Plugin license
  * @returns {Promise<Object>} MCP tool response object
  */
 export async function pluginScaffoldTool(args) {
   // Extract arguments with defaults (ES6 destructuring with default values)
-  const {
-    name,
-    features = ['async-processing'],
-    outputPath = '.',
-    license = 'MIT',
-    description,
-    author = 'Your Name'
-  } = args;
+  const { name, features = ['async-processing'], outputPath = '.', license = 'MIT', description, author } = args;
 
   // Validate required parameters
   if (!name) {
@@ -151,6 +145,9 @@ export async function pluginScaffoldTool(args) {
     const structure = generatePluginStructure(features);
     await createDirectoryStructure(pluginPath, structure);
 
+    // Explicit author, else .metalsmith-plugin-mcp, else git config
+    const resolvedAuthor = await resolveAuthor(author);
+
     // Prepare template data for rendering
     // These variables will be substituted into template files using {{variableName}} syntax
     const templateData = {
@@ -163,7 +160,8 @@ export async function pluginScaffoldTool(args) {
       description: description.trim(),
       year: new Date().getFullYear(), // Current year for copyright
       license, // Use the license as-is
-      author, // Use provided author or default
+      author: resolvedAuthor, // npm "Name <email>" form, used in package.json
+      authorName: authorName(resolvedAuthor), // Name only, used in the LICENSE copyright line
 
       // Feature flags for conditional template rendering
       hasAsyncProcessing: features.includes('async-processing'),

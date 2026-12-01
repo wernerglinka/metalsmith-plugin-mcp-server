@@ -237,12 +237,12 @@ home directory to set defaults for new plugins:
 
 Available defaults:
 
-| Option       | Type       | Default                | Description              |
-| ------------ | ---------- | ---------------------- | ------------------------ |
-| `license`    | `string`   | `'MIT'`                | Default license          |
-| `author`     | `string`   | `''`                   | Default author           |
-| `outputPath` | `string`   | `'.'`                  | Default output directory |
-| `features`   | `string[]` | `['async-processing']` | Default features         |
+| Option       | Type       | Default                | Description                                                        |
+| ------------ | ---------- | ---------------------- | ------------------------------------------------------------------ |
+| `license`    | `string`   | `'MIT'`                | Default license                                                    |
+| `author`     | `string`   | `''`                   | Default author; when empty, git `user.name` / `user.email` is used |
+| `outputPath` | `string`   | `'.'`                  | Default output directory                                           |
+| `features`   | `string[]` | `['async-processing']` | Default features                                                   |
 
 ## Per-plugin validation rules: `.metalsmith-plugin-validation.json`
 

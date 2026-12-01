@@ -17,6 +17,7 @@ import readline from 'node:readline';
 import { sanitizePath } from './utils/path-security.js';
 import { smartMergeClaudeMd } from './utils/claude-md-merge.js';
 import { render } from './utils/render.js';
+import { DEFAULT_CONFIG, readUserConfig } from './utils/user-config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -32,39 +33,6 @@ const styles = {
   bold: chalk.bold,
   header: chalk.bold
 };
-
-/**
- * Default configuration values
- */
-const DEFAULT_CONFIG = {
-  features: ['async-processing'],
-  license: 'MIT',
-  author: '',
-  outputPath: '.'
-};
-
-/**
- * Read user configuration from .metalsmith-plugin-mcp file
- * Looks in current directory and home directory
- * @returns {Promise<Object>} User configuration merged with defaults
- */
-async function readUserConfig() {
-  const configFiles = [join(process.cwd(), '.metalsmith-plugin-mcp'), join(homedir(), '.metalsmith-plugin-mcp')];
-
-  let userConfig = {};
-
-  for (const configFile of configFiles) {
-    try {
-      const content = await fs.readFile(configFile, 'utf8');
-      const config = JSON.parse(content);
-      userConfig = { ...userConfig, ...config };
-    } catch {
-      // Config file doesn't exist or is invalid, skip it
-    }
-  }
-
-  return { ...DEFAULT_CONFIG, ...userConfig };
-}
 
 /**
  * Prompt user for input
@@ -485,7 +453,9 @@ async function showConfig() {
   console.warn(styles.bold('Current Configuration:'));
   console.warn(`  Output Path: ${styles.info(mergedConfig.outputPath)}`);
   console.warn(`  License: ${styles.info(mergedConfig.license)}`);
-  console.warn(`  Author: ${styles.info(mergedConfig.author || 'Not set - will prompt or use git config')}`);
+  console.warn(
+    `  Author: ${styles.info(mergedConfig.author || 'Not set - will use git config user.name / user.email')}`
+  );
 
   if (mergedConfig.features && mergedConfig.features.length > 0) {
     console.warn(`  Features: ${styles.info(mergedConfig.features.join(', '))}`);

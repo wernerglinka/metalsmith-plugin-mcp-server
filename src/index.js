@@ -112,6 +112,12 @@ server.registerTool(
           'Optional features:\n- async-processing: batch processing and async capabilities\n- background-processing: worker thread support\n- metadata-generation: metadata extraction and generation'
         ),
       outputPath: z.string().default('.').describe('Path where the plugin will be created'),
+      author: z
+        .string()
+        .optional()
+        .describe(
+          'Plugin author as "Name <email>". Omit to use the author from .metalsmith-plugin-mcp, then git config user.name / user.email.'
+        ),
       license: z
         .enum(['MIT', 'Apache-2.0', 'ISC', 'BSD-3-Clause', 'UNLICENSED'])
         .default('MIT')

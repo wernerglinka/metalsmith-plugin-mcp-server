@@ -92,10 +92,17 @@ function truncatePatch(patch, maxLines = 60) {
  * async features, which is expected and called out in the report header.
  */
 function buildTemplateData(pkg) {
+  // Reproduce the npm "Name <email>" string the scaffold writes, so an
+  // unchanged package.json author never shows up as drift.
   const author =
-    typeof pkg.author === 'string' ? pkg.author : pkg.author && pkg.author.name ? pkg.author.name : 'Plugin Author';
+    typeof pkg.author === 'string'
+      ? pkg.author
+      : pkg.author && pkg.author.name
+        ? `${pkg.author.name}${pkg.author.email ? ` <${pkg.author.email}>` : ''}`
+        : 'Plugin Author';
   return {
     pluginName: pkg.name,
+    name: pkg.name, // Alias used by CLAUDE.md.template
     description: pkg.description || '',
     author,
     license: pkg.license || 'MIT',
