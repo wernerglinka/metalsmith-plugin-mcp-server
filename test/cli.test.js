@@ -57,6 +57,51 @@ describe('CLI', () => {
     assert.ok(result.stderr.includes('Unknown command'));
   });
 
+  it('rejects a flag it does not know', async () => {
+    const result = await cli('validate', pluginDir, '--functionl');
+    assert.equal(result.code, 1);
+    assert.ok(result.stderr.includes('--functionl'));
+    assert.equal(result.stdout, '');
+  });
+
+  it('accepts short flags and both spellings of a value flag', async () => {
+    assert.match((await cli('-v')).stdout, /Version:/);
+    assert.ok((await cli('validate', '-h')).stdout.includes('Usage:'));
+
+    const spaced = await cli('audit', pluginDir, '--output', 'markdown');
+    assert.ok(spaced.stdout.includes('# Audit Report: metalsmith-cli-test'));
+
+    const invalid = await cli('audit', pluginDir, '--output=xml');
+    assert.equal(invalid.code, 1);
+    assert.ok(invalid.stderr.includes('--output must be one of'));
+  });
+
+  it('scaffolds from flags without prompting', async () => {
+    const outDir = path.join(tmpDir, 'scaffolded');
+    const result = await cli(
+      'scaffold',
+      'metalsmith-from-flags',
+      'Scaffolded by the CLI test',
+      outDir,
+      '--features=metadata-generation',
+      '--license=ISC',
+      '--author=Test Author <test@example.com>'
+    );
+    assert.equal(result.success, true, result.stderr);
+
+    const pkg = JSON.parse(await fs.readFile(path.join(outDir, 'metalsmith-from-flags/package.json'), 'utf8'));
+    assert.equal(pkg.license, 'ISC');
+    assert.equal(pkg.author, 'Test Author <test@example.com>');
+    await fs.access(path.join(outDir, 'metalsmith-from-flags/src/metadata/generator.js'));
+    await assert.rejects(fs.access(path.join(outDir, 'metalsmith-from-flags/src/processors/async.js')));
+  });
+
+  it('exits with an error when the scaffold tool refuses the input', async () => {
+    const result = await cli('scaffold', 'metalsmith-bad', 'Bad features', tmpDir, '--features=nonsense');
+    assert.equal(result.code, 1);
+    assert.ok(result.stderr.includes('Invalid features'));
+  });
+
   it('writes the validation report to stdout so it can be redirected', async () => {
     const result = await cli('validate', pluginDir);
     assert.equal(result.success, true);

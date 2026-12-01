@@ -21,7 +21,7 @@ npx metalsmith-plugin-mcp-server <command> [args]
 | `version`                                           | Show server version                                |
 | `config`                                            | Show current configuration                         |
 | `server`                                            | Start the MCP server (used by Claude Desktop/Code) |
-| `scaffold [name] [description] [path]`              | Scaffold a new plugin                              |
+| `scaffold [name] [description] [path] [flags]`      | Scaffold a new plugin                              |
 | `validate [path] [--functional]`                    | Validate a plugin                                  |
 | `audit [path] [--fix] [--output=...]`               | Audit one plugin                                   |
 | `batch-audit [path] [--fix] [--output=...]`         | Audit every plugin in a directory                  |
@@ -37,6 +37,9 @@ Most commands run in **guided mode** if you omit required parameters —
 they'll prompt you. **Expert mode** is positional: pass everything on
 the command line.
 
+Flags can be written as `--output=json` or `--output json`. An unknown
+flag is an error, so a typo is reported and nothing runs.
+
 Results are written to stdout and errors and progress to stderr, so
 output can be redirected: `validate . > report.txt`,
 `audit . --output=json > audit.json`.
@@ -51,9 +54,20 @@ npx metalsmith-plugin-mcp-server scaffold
 
 # Expert
 npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes markdown files" ./plugins
+
+# Expert, choosing features, license and author
+npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes markdown files" ./plugins \
+  --features=async-processing,metadata-generation --license=ISC --author="Jane Doe <jane@example.com>"
 ```
 
-Positional args: `name`, `description`, `outputPath` (defaults to `.`).
+Positional args: `name`, `description`, `outputPath`. Without an output
+path the CLI asks for one in a terminal and otherwise uses the
+`outputPath` from `.metalsmith-plugin-mcp` (default `.`).
+
+`--features`, `--license` and `--author` override the values in
+`.metalsmith-plugin-mcp`. Features are `async-processing`,
+`background-processing` and `metadata-generation`; licenses are `MIT`,
+`Apache-2.0`, `ISC`, `BSD-3-Clause` and `UNLICENSED`.
 See [tools.md → plugin-scaffold](tools.md#plugin-scaffold) for what gets
 generated.
 

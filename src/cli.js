@@ -14,6 +14,7 @@ import { promises as fs } from 'node:fs';
 import { homedir } from 'node:os';
 import chalk from 'chalk';
 import readline from 'node:readline';
+import { parseArgs } from 'node:util';
 import { sanitizePath } from './utils/path-security.js';
 import { DEFAULT_CONFIG, readUserConfig } from './utils/user-config.js';
 
@@ -54,8 +55,73 @@ function prompt(question, defaultValue) {
   });
 }
 
-const args = process.argv.slice(2);
-const command = args[0];
+/**
+ * Every flag any command accepts. Parsing is strict, so a mistyped flag is
+ * reported instead of being silently ignored.
+ */
+const CLI_OPTIONS = {
+  help: { type: 'boolean', short: 'h' },
+  version: { type: 'boolean', short: 'v' },
+  functional: { type: 'boolean' },
+  fix: { type: 'boolean' },
+  output: { type: 'string' },
+  configs: { type: 'string' },
+  templates: { type: 'string' },
+  replace: { type: 'boolean' },
+  'dry-run': { type: 'boolean' },
+  major: { type: 'boolean' },
+  install: { type: 'boolean' },
+  test: { type: 'boolean' },
+  features: { type: 'string' },
+  license: { type: 'string' },
+  author: { type: 'string' }
+};
+
+/**
+ * Split a comma-separated flag value into a list.
+ * @param {string|undefined} value - e.g. "biome,gitignore"
+ * @returns {string[]|undefined} Trimmed entries, or undefined when the flag was not given
+ */
+const parseList = (value) =>
+  value === undefined
+    ? undefined
+    : value
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+
+/**
+ * Print a tool's response: text on stdout, or on stderr with exit code 1
+ * when the tool reports an error.
+ * @param {Object} result - MCP tool response
+ * @returns {void}
+ */
+function printToolResult(result) {
+  const text = result?.content?.[0]?.text ?? '';
+  if (result?.isError) {
+    console.error(styles.error(text));
+    process.exit(1);
+  }
+  console.log(text);
+}
+
+let flags;
+let positionals;
+try {
+  ({ values: flags, positionals } = parseArgs({
+    args: process.argv.slice(2),
+    options: CLI_OPTIONS,
+    allowPositionals: true,
+    strict: true
+  }));
+} catch (error) {
+  console.error(styles.error(`Error: ${error.message}`));
+  console.error('Run "npx metalsmith-plugin-mcp-server help" for the list of commands and flags.');
+  process.exit(1);
+}
+
+const command = positionals[0] ?? (flags.version ? 'version' : 'help');
+const args = positionals;
 
 /**
  * Display help information for the CLI
@@ -74,7 +140,8 @@ function showHelp() {
   console.log('  version                       Show version information');
   console.log('  server                        Start the MCP server (for AI assistants)');
   console.log('  config                        Show current configuration and setup');
-  console.log('  scaffold [name] [description] [path] Create a new Metalsmith plugin');
+  console.log('  scaffold [name] [description] [path] [--features=a,b] [--license=MIT] [--author="Name <email>"]');
+  console.log('                                Create a new Metalsmith plugin');
   console.log('  validate [path] [--functional] Validate plugin against enhanced quality standards');
   console.log('  audit [path] [--fix] [--output=json|markdown] Run comprehensive plugin audit');
   console.log('  batch-audit [path] [--fix] [--output=json|markdown] Run audit on multiple plugins');
@@ -159,10 +226,14 @@ function startServer() {
  * Creates a complete plugin structure with all necessary files and configurations
  * @param {string} name - The name of the plugin (exact name as provided by user)
  * @param {string} description - What the plugin does (required)
- * @param {string} [outputPath] - The directory where the plugin will be created (uses config default if not provided)
+ * @param {string} [userOutputPath] - The directory where the plugin will be created (uses config default if not provided)
+ * @param {Object} [overrides] - Values from flags; each one beats .metalsmith-plugin-mcp
+ * @param {string[]} [overrides.features] - Features to include
+ * @param {string} [overrides.license] - License identifier
+ * @param {string} [overrides.author] - Author as "Name <email>"
  * @returns {Promise<void>}
  */
-async function runScaffold(name, description, userOutputPath) {
+async function runScaffold(name, description, userOutputPath, overrides = {}) {
   // Interactive mode if parameters are missing
   if (!name) {
     console.log(styles.header('\nScaffold a new Metalsmith plugin\n'));
@@ -189,7 +260,8 @@ async function runScaffold(name, description, userOutputPath) {
   let outputPath = userOutputPath;
   if (!outputPath) {
     const defaultPath = config.outputPath || '.';
-    outputPath = await prompt('Output path', defaultPath);
+    // Only ask when someone can answer; scripts get the configured default.
+    outputPath = process.stdin.isTTY ? await prompt('Output path', defaultPath) : defaultPath;
   }
 
   // Sanitize the output path to prevent traversal attacks
@@ -202,17 +274,12 @@ async function runScaffold(name, description, userOutputPath) {
       name,
       description,
       outputPath,
-      features: config.features,
-      author: config.author,
-      license: config.license
+      features: overrides.features ?? config.features,
+      author: overrides.author ?? config.author,
+      license: overrides.license ?? config.license
     });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.success('\n✓ Plugin scaffolded successfully!'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(styles.error('Error scaffolding plugin:'), error.message);
     process.exit(1);
@@ -248,12 +315,7 @@ async function runValidate(userPath, functional = false) {
       functional
     });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.error('No validation results returned'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(chalk.red('Error validating plugin:'), error.message);
     process.exit(1);
@@ -378,12 +440,7 @@ async function runGenerateConfigs(userOutputPath, configs) {
       ...(configs ? { configs } : {})
     });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.success('\n✓ Configuration files generated successfully!'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(chalk.red('Error generating configs:'), error.message);
     process.exit(1);
@@ -572,12 +629,7 @@ async function runShowTemplate(template) {
     const { showTemplateTool } = await import('./tools/show-template.js');
     const result = await showTemplateTool({ template });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.error('No template content returned'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(styles.error('Error showing template:'), error.message);
     process.exit(1);
@@ -595,12 +647,7 @@ async function runListTemplates() {
     const { listTemplatesTool } = await import('./tools/list-templates.js');
     const result = await listTemplatesTool();
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.error(styles.error('No template list returned'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(styles.error('Error listing templates:'), error.message);
     process.exit(1);
@@ -636,12 +683,7 @@ async function runGetTemplate(template) {
     const { getTemplateTool } = await import('./tools/get-template.js');
     const result = await getTemplateTool({ template });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.error(styles.error('No template content returned'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(styles.error('Error getting template:'), error.message);
     process.exit(1);
@@ -738,12 +780,7 @@ async function runUpdateDeps(userPath, options = {}) {
       test
     });
 
-    // The tool returns a content array, extract the text
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.error('No update results returned'));
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(chalk.red('Error updating dependencies:'), error.message);
     process.exit(1);
@@ -766,14 +803,7 @@ async function runDiffTemplate(userPath, only) {
   try {
     const { diffTemplateTool } = await import('./tools/diff-template.js');
     const result = await diffTemplateTool({ path: pathArg, templates: only });
-    if (result.content && result.content[0] && result.content[0].text) {
-      console.log(result.content[0].text);
-    } else {
-      console.log(styles.error('No diff results returned'));
-    }
-    if (result.isError) {
-      process.exit(1);
-    }
+    printToolResult(result);
   } catch (error) {
     console.error(chalk.red('Error running template diff:'), error.message);
     process.exit(1);
@@ -781,17 +811,19 @@ async function runDiffTemplate(userPath, only) {
 }
 
 // Main CLI logic
-switch (command) {
+const OUTPUT_FORMATS = ['console', 'json', 'markdown'];
+const outputFormat = flags.output ?? 'console';
+if (!OUTPUT_FORMATS.includes(outputFormat)) {
+  console.error(styles.error(`Error: --output must be one of: ${OUTPUT_FORMATS.join(', ')}`));
+  process.exit(1);
+}
+
+switch (flags.help ? 'help' : command) {
   case 'help':
-  case '--help':
-  case '-h':
-  case undefined:
     showHelp();
     break;
 
   case 'version':
-  case '--version':
-  case '-v':
     showVersion();
     break;
 
@@ -804,45 +836,27 @@ switch (command) {
     break;
 
   case 'scaffold':
-    runScaffold(args[1], args[2], args[3]);
+    runScaffold(args[1], args[2], args[3], {
+      features: parseList(flags.features),
+      license: flags.license,
+      author: flags.author
+    });
     break;
 
   case 'validate':
-    {
-      const path = args[1];
-      const functional = args.includes('--functional');
-      runValidate(path, functional);
-    }
+    runValidate(args[1], flags.functional === true);
     break;
 
   case 'audit':
-    {
-      const path = args[1];
-      const fix = args.includes('--fix');
-      const outputFormat = args.find((arg) => arg.startsWith('--output='))?.split('=')[1] || 'console';
-      runAudit(path, fix, outputFormat);
-    }
+    runAudit(args[1], flags.fix === true, outputFormat);
     break;
+
   case 'batch-audit':
-    {
-      const path = args[1];
-      const fix = args.includes('--fix');
-      const outputFormat = args.find((arg) => arg.startsWith('--output='))?.split('=')[1] || 'console';
-      runBatchAudit(path, fix, outputFormat);
-    }
+    runBatchAudit(args[1], flags.fix === true, outputFormat);
     break;
+
   case 'configs':
-    {
-      const path = args.slice(1).find((arg) => !arg.startsWith('--'));
-      const configsArg = args.find((arg) => arg.startsWith('--configs='))?.split('=')[1];
-      const configs = configsArg
-        ? configsArg
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
-      runGenerateConfigs(path, configs);
-    }
+    runGenerateConfigs(args[1], parseList(flags.configs));
     break;
 
   case 'show-template':
@@ -858,41 +872,21 @@ switch (command) {
     break;
 
   case 'install-claude-md':
-    {
-      const targetPath = args[1];
-      const replace = args.includes('--replace');
-      const dryRun = args.includes('--dry-run');
-      runInstallClaudeMd(targetPath, { replace, dryRun });
-    }
+    runInstallClaudeMd(args[1], { replace: flags.replace === true, dryRun: flags['dry-run'] === true });
     break;
 
   case 'update-deps':
-    {
-      // First non-flag argument, so `update-deps --major` without a path
-      // still falls through to the guided prompt.
-      const path = args.slice(1).find((arg) => !arg.startsWith('--'));
-      runUpdateDeps(path, {
-        // --install is accepted for backwards compatibility: updating
-        // already installs, so the flag has nothing left to do.
-        test: args.includes('--test'),
-        dryRun: args.includes('--dry-run'),
-        major: args.includes('--major')
-      });
-    }
+    // --install is accepted for backwards compatibility: updating already
+    // installs, so the flag has nothing left to do.
+    runUpdateDeps(args[1], {
+      test: flags.test === true,
+      major: flags.major === true,
+      dryRun: flags['dry-run'] === true
+    });
     break;
 
   case 'diff-template':
-    {
-      const path = args[1];
-      const onlyArg = args.find((arg) => arg.startsWith('--templates='))?.split('=')[1];
-      const only = onlyArg
-        ? onlyArg
-            .split(',')
-            .map((s) => s.trim())
-            .filter(Boolean)
-        : undefined;
-      runDiffTemplate(path, only);
-    }
+    runDiffTemplate(args[1], parseList(flags.templates));
     break;
 
   default:
