@@ -8,6 +8,19 @@ Claude Code see [setup.md](setup.md).
 The server exposes ten MCP tools. The CLI adds one more
 (`batch-audit`) that is not surfaced over MCP.
 
+| Tool                                      | Purpose                                                    |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| [`plugin-scaffold`](#plugin-scaffold)     | Generate a complete plugin structure (new plugins only)    |
+| [`validate`](#validate)                   | Check an existing plugin against quality standards         |
+| [`audit-plugin`](#audit-plugin)           | Validation + lint + tests + coverage in one report         |
+| [`configs`](#configs)                     | Generate config files (biome.json, .release-it.json, etc.) |
+| [`show-template`](#show-template)         | Display a canonical config template                        |
+| [`list-templates`](#list-templates)       | List every available template path                         |
+| [`get-template`](#get-template)           | Retrieve a specific template file verbatim                 |
+| [`install-claude-md`](#install-claude-md) | Add or smart-merge a CLAUDE.md into an existing plugin     |
+| [`diff-template`](#diff-template)         | Detect drift between a plugin and the current scaffold     |
+| [`update-deps`](#update-deps)             | Update dependencies via `npm outdated` and `npm install`   |
+
 Every tool carries MCP annotations so a client can tell what it does
 before calling it. `list-templates`, `get-template`, `show-template` and
 `diff-template` are marked read-only. The others write files or run the
@@ -33,19 +46,6 @@ the text report, so a client can act on the data without parsing text.
 | `diff-template` | `pluginName`, `summary` (counts per status) and `files`, one entry per file with `target`, `template`, `kind`, `status` and, when drifted, `patch` |
 
 An error response carries `isError` and no structured content.
-
-| Tool                                      | Purpose                                                    |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| [`plugin-scaffold`](#plugin-scaffold)     | Generate a complete plugin structure (new plugins only)    |
-| [`validate`](#validate)                   | Check an existing plugin against quality standards         |
-| [`audit-plugin`](#audit-plugin)           | Validation + lint + tests + coverage in one report         |
-| [`configs`](#configs)                     | Generate config files (biome.json, .release-it.json, etc.) |
-| [`show-template`](#show-template)         | Display a canonical config template                        |
-| [`list-templates`](#list-templates)       | List every available template path                         |
-| [`get-template`](#get-template)           | Retrieve a specific template file verbatim                 |
-| [`install-claude-md`](#install-claude-md) | Add or smart-merge a CLAUDE.md into an existing plugin     |
-| [`diff-template`](#diff-template)         | Detect drift between a plugin and the current scaffold     |
-| [`update-deps`](#update-deps)             | Update dependencies via `npm outdated` and `npm install`   |
 
 ---
 
