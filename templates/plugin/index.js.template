@@ -48,7 +48,7 @@ const defaults = {
  * @property {string|string[]} ignore - Files to ignore
 {% if hasAsyncProcessing %}
  * @property {boolean} [async=false] - Enable async processing
- * @property {number} [batchSize=10] - Batch size for processing
+ * @property {number} [batchSize=10] - How many files are processed at the same time
 {% endif %}
 {% if hasBackgroundProcessing %}
  * @property {number} [workers=4] - Number of worker threads
@@ -117,6 +117,18 @@ export default function {{ functionName }}(options = {}) {
         }
       };
 
+{% if hasAsyncProcessing %}
+      // Process the files in batches, so at most `batchSize` are in flight at once
+      const batchSize = Math.max(1, Number(normalizedOptions.batchSize) || 1);
+      const processAll = async () => {
+        for (let start = 0; start < filesToProcess.length; start += batchSize) {
+          await Promise.all(filesToProcess.slice(start, start + batchSize).map(processFile));
+        }
+      };
+{% else %}
+      const processAll = () => Promise.all(filesToProcess.map(processFile));
+{% endif %}
+
 {% if hasBackgroundProcessing %}
       // Initialize worker pool if concurrent processing is enabled
       let workerPool = null;
@@ -125,7 +137,7 @@ export default function {{ functionName }}(options = {}) {
       }
 
       try {
-        await Promise.all(filesToProcess.map(processFile));
+        await processAll();
       } finally {
         // Clean up worker pool
         if (workerPool) {
@@ -133,7 +145,7 @@ export default function {{ functionName }}(options = {}) {
         }
       }
 {% else %}
-      await Promise.all(filesToProcess.map(processFile));
+      await processAll();
 {% endif %}
 
       debug('{{ pluginName }} completed successfully');
