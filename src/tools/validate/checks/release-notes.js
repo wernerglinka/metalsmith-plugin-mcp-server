@@ -26,7 +26,7 @@ export async function checkReleaseNotes(pluginPath, results) {
     } catch (error) {
       if (error.code === 'ENOENT') {
         results.recommendations.push(
-          '💡 Consider adding .release-it.json for release automation. Run: npx metalsmith-plugin-mcp-server configs . release-it'
+          '💡 Consider adding .release-it.json for release automation. Run: npx metalsmith-plugin-mcp-server configs . --configs=release-it'
         );
       } else {
         results.warnings.push(`⚠ Could not validate .release-it.json configuration: ${error.message}`);

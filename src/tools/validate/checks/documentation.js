@@ -36,7 +36,7 @@ export async function checkDocumentation(pluginPath, results, config) {
       } else {
         if (config?.recommendations?.templateSuggestions !== false) {
           results.recommendations.push(
-            `💡 Consider adding ${section.name} section to README. See template: templates/plugin/README.md.template`
+            `💡 Consider adding ${section.name} section to README. Use: get-template plugin/README.md`
           );
         } else {
           results.recommendations.push(`💡 Consider adding ${section.name} section to README`);
@@ -48,7 +48,7 @@ export async function checkDocumentation(pluginPath, results, config) {
       results.passed.push('✓ README includes badges');
     } else {
       results.recommendations.push(
-        '💡 Consider adding badges to README. Common badges: npm version, build status, coverage. See README template'
+        '💡 Consider adding badges to README. Common badges: npm version, build status, coverage. Use: get-template plugin/README.md'
       );
     }
 
@@ -56,7 +56,7 @@ export async function checkDocumentation(pluginPath, results, config) {
       results.passed.push('✓ README includes code examples');
     } else {
       results.recommendations.push(
-        '💡 Consider adding code examples to README. The README template includes examples: templates/plugin/README.md.template'
+        '💡 Consider adding code examples to README. The README template includes examples. Use: get-template plugin/README.md'
       );
     }
 
@@ -65,9 +65,7 @@ export async function checkDocumentation(pluginPath, results, config) {
       results.passed.push('✓ LICENSE file exists');
     } catch {
       results.recommendations.push(
-        `💡 Consider adding a LICENSE file. Generate one with: npx metalsmith-plugin-mcp-server scaffold ${
-          pluginPath
-        } LICENSE <license-type>`
+        '💡 Consider adding a LICENSE file. Use: get-template licenses/MIT (also available: licenses/Apache-2.0, licenses/ISC, licenses/BSD-3-Clause), then fill in the year and author'
       );
     }
   } catch (error) {

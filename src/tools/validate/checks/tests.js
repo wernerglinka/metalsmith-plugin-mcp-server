@@ -36,9 +36,7 @@ export async function checkTests(pluginPath, results, functional = false) {
       results.passed.push(`✓ Test fixtures present (${fixtureFiles.length} files)`);
     } else {
       results.recommendations.push(
-        `💡 Consider adding test fixtures. Run: npx metalsmith-plugin-mcp-server scaffold ${
-          pluginPath
-        } test/fixtures/basic/sample.md basic`
+        '💡 Consider adding test fixtures under test/fixtures/basic/src/. Use: get-template plugin/fixtures/basic/src/sample.md'
       );
     }
 

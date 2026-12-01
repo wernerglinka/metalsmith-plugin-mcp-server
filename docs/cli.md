@@ -25,7 +25,7 @@ npx metalsmith-plugin-mcp-server <command> [args]
 | `validate [path] [--functional]`                    | Validate a plugin                                  |
 | `audit [path] [--fix] [--output=...]`               | Audit one plugin                                   |
 | `batch-audit [path] [--fix] [--output=...]`         | Audit every plugin in a directory                  |
-| `configs [path]`                                    | Generate config files                              |
+| `configs [path] [--configs=a,b]`                    | Generate config files                              |
 | `show-template <type>`                              | Display a config template                          |
 | `list-templates`                                    | List all retrievable templates                     |
 | `get-template <name>`                               | Print a template's content                         |
@@ -75,8 +75,8 @@ Output is grouped into four categories:
 Example recommendation lines:
 
 ```
-💡 Consider adding a LICENSE file. Generate one with: npx metalsmith-plugin-mcp-server scaffold ./my-plugin LICENSE MIT
-💡 Consider adding a Biome configuration for lint + format. Generate with: npx metalsmith-plugin-mcp-server configs . --configs biome
+💡 Consider adding a LICENSE file. Use: get-template licenses/MIT (also available: licenses/Apache-2.0, licenses/ISC, licenses/BSD-3-Clause), then fill in the year and author
+💡 Consider adding a Biome configuration for lint + format. Generate with: npx metalsmith-plugin-mcp-server configs . --configs=biome
 💡 Use metalsmith.debug() instead of debug package. Replace debug() calls with metalsmith.debug()
 💡 Use metalsmith.match() instead of minimatch package for file pattern matching
 ```
@@ -130,6 +130,9 @@ Generate one or more configuration files in a plugin directory.
 
 ```bash
 npx metalsmith-plugin-mcp-server configs ./my-plugin
+
+# Only specific files; release-it is opt-in
+npx metalsmith-plugin-mcp-server configs ./my-plugin --configs=biome,release-it
 ```
 
 Default set is `biome`, `editorconfig`, `gitignore`. Existing files are

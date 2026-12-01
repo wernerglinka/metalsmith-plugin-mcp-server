@@ -87,7 +87,7 @@ export async function checkStructure(pluginPath, results, functional = false, co
       } catch {
         if (dir === 'test/fixtures') {
           results.recommendations.push(
-            `💡 Consider adding ${dir}. Run: npx metalsmith-plugin-mcp-server scaffold ${pluginPath} test/fixtures/basic/sample.md basic`
+            '💡 Consider adding test fixtures under test/fixtures/basic/src/. Use: get-template plugin/fixtures/basic/src/sample.md'
           );
         } else if (dir === '.github/workflows') {
           results.recommendations.push(
@@ -115,9 +115,7 @@ async function analyzeCodeComplexity(pluginPath, results) {
       const testFiles = await Array.fromAsync(glob('test/**/*.{js,cjs,mjs}', { cwd: pluginPath }));
       if (testFiles.length > 0) {
         results.recommendations.push(
-          `💡 Consider adding test/fixtures. Run: npx metalsmith-plugin-mcp-server scaffold ${
-            pluginPath
-          } test/fixtures/basic/sample.md basic`
+          '💡 Consider adding test fixtures under test/fixtures/basic/src/. Use: get-template plugin/fixtures/basic/src/sample.md'
         );
       }
     }

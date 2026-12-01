@@ -1,16 +1,18 @@
 import chalk from 'chalk';
+import { CONFIG_TEMPLATES, readConfigTemplate, readTemplateFile } from '../utils/config-templates.js';
+import { render } from '../utils/render.js';
 
 /**
  * Show recommended configuration templates
  * @param {Object} args - Tool arguments
  * @param {string} args.template - Template to display
- * @returns {Object} Tool response
+ * @returns {Promise<Object>} Tool response
  */
-export function showTemplateTool(args) {
+export async function showTemplateTool(args) {
   const { template } = args;
 
   try {
-    const templateContent = getTemplate(template);
+    const templateContent = await getTemplate(template);
 
     const report = [
       chalk.bold(`📋 ${template} Template`),
@@ -45,28 +47,18 @@ export function showTemplateTool(args) {
 }
 
 /**
- * Get template content for the specified template type
+ * Get template content for the specified template type. Config templates
+ * come straight from templates/configs/, the same files plugin-scaffold
+ * and the configs tool use.
  */
 function getTemplate(template) {
-  switch (template) {
-    case 'release-it':
-      return getReleaseItTemplate();
-
-    case 'package-scripts':
-      return getPackageScriptsTemplate();
-
-    case 'biome':
-      return getBiomeTemplate();
-
-    case 'gitignore':
-      return getGitignoreTemplate();
-
-    case 'editorconfig':
-      return getEditorconfigTemplate();
-
-    default:
-      throw new Error(`Unknown template: ${template}`);
+  if (template === 'package-scripts') {
+    return getPackageScriptsTemplate();
   }
+  if (CONFIG_TEMPLATES[template]) {
+    return readConfigTemplate(template);
+  }
+  throw new Error(`Unknown template: ${template}`);
 }
 
 /**
@@ -79,7 +71,8 @@ function getUsageNotes(template) {
         '  • Uses GH_TOKEN environment variable for GitHub authentication',
         '  • Requires GitHub CLI (gh) to be installed and authenticated',
         '  • Use with secure release scripts that export GH_TOKEN="$(gh auth token)"',
-        '  • The tokenRef: "GH_TOKEN" matches the environment variable name'
+        '  • The tokenRef: "GH_TOKEN" matches the environment variable name',
+        '  • npm.publish is false on purpose: publishing to npm stays a manual step'
       ];
 
     case 'package-scripts':
@@ -121,231 +114,27 @@ function getUsageNotes(template) {
 }
 
 /**
- * Get .release-it.json template with proper token handling
+ * Build the package-scripts template from the scaffold's own package.json
+ * and release script, so it can never drift from what plugin-scaffold
+ * writes.
  */
-function getReleaseItTemplate() {
-  const config = {
-    git: {
-      commitMessage: 'chore: release v${version}',
-      requireCleanWorkingDir: true,
-      requireBranch: 'main',
-      tag: true,
-      tagName: 'v${version}',
-      push: true
-    },
-    github: {
-      release: true,
-      releaseName: 'v${version}',
-      draft: false,
-      autoGenerate: true,
-      tokenRef: 'GH_TOKEN'
-    },
-    npm: {
-      publish: true,
-      publishPath: '.'
-    },
-    hooks: {
-      'before:init': ['gh auth status', 'npm test', 'npm run lint:check'],
-      'after:release': 'echo "✅ Successfully released ${name} v${version}"'
-    }
-  };
-
-  return JSON.stringify(config, null, 2);
-}
-
-/**
- * Get package.json scripts template with native test runner and biome
- */
-function getPackageScriptsTemplate() {
-  const scripts = {
-    test: "node --test --test-timeout=15000 'test/**/*.test.js'",
-    coverage:
-      "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-timeout=15000 'test/**/*.test.js'",
-    lint: 'biome check --write .',
-    'lint:check': 'biome check .',
-    format: 'biome format --write .',
-    'format:check': 'biome format .',
-    'release:patch': './scripts/release.sh patch --ci',
-    'release:minor': './scripts/release.sh minor --ci',
-    'release:major': './scripts/release.sh major --ci',
-    'release:check': 'npm run lint:check && release-it --dry-run'
-  };
+async function getPackageScriptsTemplate() {
+  const packageTemplate = await readTemplateFile('plugin/package.json.template');
+  const rendered = render(packageTemplate, {
+    pluginName: 'your-plugin',
+    description: '',
+    author: '',
+    license: 'MIT',
+    features: []
+  });
+  const { scripts } = JSON.parse(rendered);
+  const releaseScript = await readTemplateFile('plugin/scripts/release.sh.template');
 
   return `Add these scripts to your package.json:
 
 ${JSON.stringify({ scripts }, null, 2)}
 
-And create ./scripts/release.sh:
+And create ./scripts/release.sh (then run: chmod +x scripts/release.sh):
 
-#!/bin/bash
-export GH_TOKEN="$(gh auth token)"
-npx release-it $1 $2`;
-}
-
-/**
- * Get Biome config template
- */
-function getBiomeTemplate() {
-  const config = {
-    $schema: 'https://biomejs.dev/schemas/2.6.9/schema.json',
-    vcs: {
-      enabled: true,
-      clientKind: 'git',
-      useIgnoreFile: true
-    },
-    files: {
-      ignoreUnknown: false,
-      includes: [
-        '**',
-        '!**/node_modules',
-        '!**/coverage',
-        '!**/test/fixtures',
-        '!**/package-lock.json',
-        '!**/CHANGELOG.md'
-      ]
-    },
-    formatter: {
-      enabled: true,
-      indentStyle: 'space',
-      indentWidth: 2,
-      lineEnding: 'lf',
-      lineWidth: 120
-    },
-    javascript: {
-      formatter: {
-        quoteStyle: 'single',
-        trailingCommas: 'none',
-        semicolons: 'always',
-        bracketSpacing: true,
-        arrowParentheses: 'always'
-      }
-    },
-    linter: {
-      enabled: true,
-      rules: {
-        preset: 'recommended',
-        suspicious: {
-          noConsole: {
-            level: 'error',
-            options: { allow: ['warn', 'error'] }
-          },
-          noDebugger: 'error',
-          noDoubleEquals: 'error'
-        },
-        security: {
-          noGlobalEval: 'error'
-        },
-        style: {
-          useConst: 'error',
-          useTemplate: 'error',
-          useBlockStatements: 'error'
-        }
-      }
-    },
-    overrides: [
-      {
-        includes: ['test/**/*.js'],
-        linter: { rules: { suspicious: { noConsole: 'off' } } }
-      }
-    ]
-  };
-
-  return JSON.stringify(config, null, 2);
-}
-
-/**
- * Get .gitignore template
- */
-function getGitignoreTemplate() {
-  return `# Dependencies
-node_modules/
-
-# Build output
-dist/
-build/
-lib/
-out/
-
-# Test coverage
-coverage/
-
-# Logs
-logs/
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-
-# Runtime data
-pids/
-*.pid
-*.seed
-*.pid.lock
-
-# Environment files
-.env
-.env.local
-.env.*.local
-
-# IDE files
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Temporary files
-tmp/
-temp/
-.tmp/
-
-# Cache
-.cache/
-
-# Test artifacts
-test-results/`;
-}
-
-/**
- * Get .editorconfig template
- */
-function getEditorconfigTemplate() {
-  return `# EditorConfig is awesome: https://EditorConfig.org
-
-# top-most EditorConfig file
-root = true
-
-# Unix-style newlines with a newline ending every file
-[*]
-charset = utf-8
-end_of_line = lf
-insert_final_newline = true
-trim_trailing_whitespace = true
-
-# JavaScript/JSON files
-[*.{js,cjs,mjs,json}]
-indent_style = space
-indent_size = 2
-
-# Markdown files
-[*.md]
-trim_trailing_whitespace = false
-
-# YAML files
-[*.{yml,yaml}]
-indent_style = space
-indent_size = 2
-
-# Package files
-[{package.json,biome.json}]
-indent_style = space
-indent_size = 2
-
-# Makefiles
-[Makefile]
-indent_style = tab`;
+${releaseScript}`;
 }

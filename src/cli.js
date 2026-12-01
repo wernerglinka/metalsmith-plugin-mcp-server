@@ -80,7 +80,7 @@ function showHelp() {
   console.warn('  validate [path] [--functional] Validate plugin against enhanced quality standards');
   console.warn('  audit [path] [--fix] [--output=json|markdown] Run comprehensive plugin audit');
   console.warn('  batch-audit [path] [--fix] [--output=json|markdown] Run audit on multiple plugins');
-  console.warn('  configs [path]                Generate configuration files');
+  console.warn('  configs [path] [--configs=a,b] Generate configuration files');
   console.warn('  show-template [type]          Display recommended configuration templates');
   console.warn('  list-templates                List all available templates');
   console.warn('  get-template [name]           Get specific template content (e.g., plugin/CLAUDE.md)');
@@ -350,11 +350,12 @@ async function runBatchAudit(userPath, fix = false, outputFormat = 'console') {
 
 /**
  * Generate configuration files for a Metalsmith plugin
- * Creates ESLint, Prettier, EditorConfig, .gitignore, and release-it configuration files
+ * Writes biome.json, .editorconfig and .gitignore by default
  * @param {string} outputPath - The directory where config files will be generated
+ * @param {string[]} [configs] - Subset to generate: biome, editorconfig, gitignore, release-it
  * @returns {Promise<void>}
  */
-async function runGenerateConfigs(userOutputPath) {
+async function runGenerateConfigs(userOutputPath, configs) {
   // Interactive mode if path is missing
   let outputPath = userOutputPath;
   if (!outputPath) {
@@ -375,7 +376,8 @@ async function runGenerateConfigs(userOutputPath) {
     const { generateConfigsTool } = await import('./tools/generate-configs.js');
     const result = await generateConfigsTool({
       outputPath,
-      configs: ['biome', 'editorconfig', 'gitignore', 'release-it']
+      // Omitted: the tool's default set (biome, editorconfig, gitignore)
+      ...(configs ? { configs } : {})
     });
 
     // The tool returns a content array, extract the text
@@ -700,7 +702,8 @@ async function runInstallClaudeMd(userPath = '.', options = {}) {
     // Check if CLAUDE.md already exists
     try {
       existingContent = await fs.readFile(claudemdPath, 'utf8');
-      hasMcpSection = /## MCP Server Integration|### MCP|Essential MCP Commands/i.test(existingContent);
+      // Same exact-heading test the merge uses, so the messages below match what happens.
+      hasMcpSection = existingContent.includes('## MCP Server Integration (CRITICAL)');
 
       console.warn(styles.info(`Found existing CLAUDE.md (${existingContent.length} characters)`));
       console.warn(styles.info(`Has MCP section: ${hasMcpSection ? 'Yes' : 'No'}`));
@@ -964,7 +967,17 @@ switch (command) {
     }
     break;
   case 'configs':
-    runGenerateConfigs(args[1]);
+    {
+      const path = args.slice(1).find((arg) => !arg.startsWith('--'));
+      const configsArg = args.find((arg) => arg.startsWith('--configs='))?.split('=')[1];
+      const configs = configsArg
+        ? configsArg
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : undefined;
+      runGenerateConfigs(path, configs);
+    }
     break;
 
   case 'show-template':

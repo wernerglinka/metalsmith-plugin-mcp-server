@@ -26,11 +26,11 @@ export async function checkBiome(pluginPath, results) {
 
     if (legacy.length > 0) {
       results.recommendations.push(
-        `💡 Legacy lint/format config detected (${legacy.join(', ')}). Consider migrating to Biome. Generate with: npx metalsmith-plugin-mcp-server configs . --configs biome`
+        `💡 Legacy lint/format config detected (${legacy.join(', ')}). Consider migrating to Biome. Generate with: npx metalsmith-plugin-mcp-server configs . --configs=biome`
       );
     } else {
       results.recommendations.push(
-        '💡 Consider adding a Biome configuration for lint + format. Generate with: npx metalsmith-plugin-mcp-server configs . --configs biome'
+        '💡 Consider adding a Biome configuration for lint + format. Generate with: npx metalsmith-plugin-mcp-server configs . --configs=biome'
       );
     }
   }

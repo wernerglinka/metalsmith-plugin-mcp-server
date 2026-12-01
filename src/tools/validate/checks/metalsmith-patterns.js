@@ -104,7 +104,8 @@ export async function checkMetalsmithPatterns(pluginPath, results) {
 
     const hasAsyncOperations = /await|Promise|async/.test(entry);
     const hasDoneCallback = /done\s*\(/.test(entry);
-    const hasErrorPropagation = /done\s*\(\s*err\s*\)|\.catch\s*\(\s*done\s*\)/.test(entry);
+    // Any identifier passed to done() counts: done(err), done(error), done(e).
+    const hasErrorPropagation = /done\s*\(\s*[A-Za-z_$][\w$]*\s*\)|\.catch\s*\(\s*done\s*\)/.test(entry);
 
     if (hasAsyncOperations && hasDoneCallback) {
       if (hasErrorPropagation) {

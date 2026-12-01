@@ -12,7 +12,7 @@ export async function checkJSDoc(pluginPath, results) {
       results.passed.push('✓ JSDoc @typedef for Options found');
     } else {
       results.recommendations.push(
-        '💡 Consider adding @typedef for Options type to improve IDE support. See template: templates/plugin/index.js.template'
+        '💡 Consider adding @typedef for Options type to improve IDE support. Use: get-template plugin/index.js'
       );
     }
 
@@ -46,7 +46,7 @@ export async function checkJSDoc(pluginPath, results) {
       results.passed.push('✓ Function name set with Object.defineProperty for debugging');
     } else {
       results.recommendations.push(
-        '💡 Use Object.defineProperty to set function name for better debugging. See template pattern'
+        '💡 Use Object.defineProperty to set function name for better debugging. Use: get-template plugin/index.js'
       );
     }
 

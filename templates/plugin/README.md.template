@@ -152,7 +152,7 @@ This plugin includes professional GitHub workflows for automated quality assuran
 
 - **`.github/workflows/claude-code.yml`**: AI-assisted code review
   - Automatic code review on pull requests
-  - Integration with Claude Code for intelligent feedback
+  - Integration with Claude Code for review comments
   - Requires `ANTHROPIC_API_KEY` secret in repository settings
 
 ### Coverage Badges
@@ -192,7 +192,7 @@ Since release notes are auto-generated from commit messages, write detailed comm
 ```bash
 feat: add HTML attribute minification support
 
-- Implement advanced attribute optimization algorithm
+- Implement attribute optimization algorithm
 - Add support for preserving custom elements
 - Improve processing performance by 40% on large files
 - Add configuration option for selective attribute handling

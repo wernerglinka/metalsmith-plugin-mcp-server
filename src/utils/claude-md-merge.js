@@ -30,7 +30,12 @@ export function smartMergeClaudeMd(existingContent, templateContent, options = {
   const templateMcpEnd = findSectionEnd(templateContent, templateMcpStart);
   const mcpSection = templateContent.substring(templateMcpStart, templateMcpEnd);
 
-  if (!hasMcpSection) {
+  // The caller's hint can be wrong (a loosely matching heading, a renamed
+  // section). Only replace in place when the exact heading is present;
+  // otherwise insert, so the existing content is never sliced at -1.
+  const existingMcpStart = existingContent.indexOf('## MCP Server Integration (CRITICAL)');
+
+  if (!hasMcpSection || existingMcpStart === -1) {
     const firstHeadingMatch = existingContent.match(/^# .+$/m);
     if (firstHeadingMatch) {
       const insertPoint = firstHeadingMatch.index + firstHeadingMatch[0].length;
@@ -39,7 +44,6 @@ export function smartMergeClaudeMd(existingContent, templateContent, options = {
     return `${mcpSection}\n\n${existingContent}`;
   }
 
-  const existingMcpStart = existingContent.indexOf('## MCP Server Integration (CRITICAL)');
   const existingMcpEnd = findSectionEnd(existingContent, existingMcpStart);
   return existingContent.slice(0, existingMcpStart) + mcpSection + existingContent.slice(existingMcpEnd);
 }
