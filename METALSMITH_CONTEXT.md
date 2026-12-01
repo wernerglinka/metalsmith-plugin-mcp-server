@@ -53,18 +53,25 @@ The `files` object is a dictionary where:
 ### Plugin Function Signature
 
 ```javascript
-function plugin(files, metalsmith, done) {
-  // Synchronous processing - no done() call needed
+// Synchronous: take (files, metalsmith) and return nothing
+function plugin(files, metalsmith) {
   Object.keys(files).forEach((filepath) => {
     const file = files[filepath];
     // Transform file.contents or add metadata
   });
+}
 
-  // OR asynchronous processing - must call done()
-  setTimeout(() => {
-    // async work
-    done(); // Signal completion
-  }, 100);
+// Asynchronous, preferred: take (files, metalsmith) and return a promise.
+// Metalsmith awaits it, and a thrown error fails the build. This is what
+// the scaffold generates.
+async function plugin(files, metalsmith) {
+  await doAsyncWork(files);
+}
+
+// Asynchronous, callback form: declare `done` and call it exactly once.
+// A plugin that declares three parameters must call done().
+function plugin(files, metalsmith, done) {
+  doAsyncWork(files).then(() => done(), done);
 }
 ```
 

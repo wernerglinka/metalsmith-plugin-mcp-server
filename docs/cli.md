@@ -57,15 +57,17 @@ npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes markdown files" .
 
 # Expert, choosing features, license and author
 npx metalsmith-plugin-mcp-server scaffold my-plugin "Processes markdown files" ./plugins \
-  --features=async-processing,metadata-generation --license=ISC --author="Jane Doe <jane@example.com>"
+  --features=async-processing,metadata-generation --license=ISC \
+  --author="Jane Doe <jane@example.com>" --github-user=janedoe
 ```
 
 Positional args: `name`, `description`, `outputPath`. Without an output
 path the CLI asks for one in a terminal and otherwise uses the
 `outputPath` from `.metalsmith-plugin-mcp` (default `.`).
 
-`--features`, `--license` and `--author` override the values in
-`.metalsmith-plugin-mcp`. Features are `async-processing`,
+`--features`, `--license`, `--author` and `--github-user` override the
+values in `.metalsmith-plugin-mcp`. `--github-user` is the account or
+organisation used in the generated repository and badge URLs. Features are `async-processing`,
 `background-processing` and `metadata-generation`; licenses are `MIT`,
 `Apache-2.0`, `ISC`, `BSD-3-Clause` and `UNLICENSED`.
 See [tools.md → plugin-scaffold](tools.md#plugin-scaffold) for what gets
@@ -264,6 +266,7 @@ home directory to set defaults for new plugins:
 {
   "license": "MIT",
   "author": "Your Name <your.email@example.com>",
+  "githubUser": "your-github-name",
   "outputPath": "./plugins",
   "features": ["async-processing"]
 }
@@ -271,12 +274,13 @@ home directory to set defaults for new plugins:
 
 Available defaults:
 
-| Option       | Type       | Default                | Description                                                        |
-| ------------ | ---------- | ---------------------- | ------------------------------------------------------------------ |
-| `license`    | `string`   | `'MIT'`                | Default license                                                    |
-| `author`     | `string`   | `''`                   | Default author; when empty, git `user.name` / `user.email` is used |
-| `outputPath` | `string`   | `'.'`                  | Default output directory                                           |
-| `features`   | `string[]` | `['async-processing']` | Default features                                                   |
+| Option       | Type       | Default                | Description                                                                                    |
+| ------------ | ---------- | ---------------------- | ---------------------------------------------------------------------------------------------- |
+| `license`    | `string`   | `'MIT'`                | Default license                                                                                |
+| `author`     | `string`   | `''`                   | Default author; when empty, git `user.name` / `user.email` is used                             |
+| `githubUser` | `string`   | `''`                   | GitHub account for repository URLs; when empty, git `github.user` is used, then `yourusername` |
+| `outputPath` | `string`   | `'.'`                  | Default output directory                                                                       |
+| `features`   | `string[]` | `['async-processing']` | Default features                                                                               |
 
 ## Per-plugin validation rules: `.metalsmith-plugin-validation.json`
 

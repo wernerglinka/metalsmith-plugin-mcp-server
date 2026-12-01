@@ -74,7 +74,8 @@ const CLI_OPTIONS = {
   test: { type: 'boolean' },
   features: { type: 'string' },
   license: { type: 'string' },
-  author: { type: 'string' }
+  author: { type: 'string' },
+  'github-user': { type: 'string' }
 };
 
 /**
@@ -140,7 +141,9 @@ function showHelp() {
   console.log('  version                       Show version information');
   console.log('  server                        Start the MCP server (for AI assistants)');
   console.log('  config                        Show current configuration and setup');
-  console.log('  scaffold [name] [description] [path] [--features=a,b] [--license=MIT] [--author="Name <email>"]');
+  console.log(
+    '  scaffold [name] [description] [path] [--features=a,b] [--license=MIT] [--author="Name <email>"] [--github-user=name]'
+  );
   console.log('                                Create a new Metalsmith plugin');
   console.log('  validate [path] [--functional] Validate plugin against enhanced quality standards');
   console.log('  audit [path] [--fix] [--output=json|markdown] Run comprehensive plugin audit');
@@ -231,6 +234,7 @@ function startServer() {
  * @param {string[]} [overrides.features] - Features to include
  * @param {string} [overrides.license] - License identifier
  * @param {string} [overrides.author] - Author as "Name <email>"
+ * @param {string} [overrides.githubUser] - GitHub account for repository URLs
  * @returns {Promise<void>}
  */
 async function runScaffold(name, description, userOutputPath, overrides = {}) {
@@ -276,6 +280,7 @@ async function runScaffold(name, description, userOutputPath, overrides = {}) {
       outputPath,
       features: overrides.features ?? config.features,
       author: overrides.author ?? config.author,
+      githubUser: overrides.githubUser,
       license: overrides.license ?? config.license
     });
 
@@ -513,6 +518,9 @@ async function showConfig() {
   console.log(
     `  Author: ${styles.info(mergedConfig.author || 'Not set - will use git config user.name / user.email')}`
   );
+  console.log(
+    `  GitHub User: ${styles.info(mergedConfig.githubUser || 'Not set - will use git config github.user, else "yourusername"')}`
+  );
 
   if (mergedConfig.features && mergedConfig.features.length > 0) {
     console.log(`  Features: ${styles.info(mergedConfig.features.join(', '))}`);
@@ -568,6 +576,7 @@ async function showConfig() {
         {
           license: 'MIT',
           author: 'Your Name <your.email@example.com>',
+          githubUser: 'your-github-name',
           outputPath: './plugins',
           features: ['async-processing', 'metadata-generation']
         },
@@ -839,7 +848,8 @@ switch (flags.help ? 'help' : command) {
     runScaffold(args[1], args[2], args[3], {
       features: parseList(flags.features),
       license: flags.license,
-      author: flags.author
+      author: flags.author,
+      githubUser: flags['github-user']
     });
     break;
 

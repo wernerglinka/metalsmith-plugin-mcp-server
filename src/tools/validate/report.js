@@ -1,15 +1,20 @@
 import chalk from 'chalk';
 
 /**
- * Quality score: the share of passed items among everything reported.
+ * Quality score: the share of passed items among passed, failed and warning
+ * items. Recommendations are optional and never lower the score.
  *
  * @param {{passed: string[], failed: string[], warnings: string[], recommendations: string[]}} results
- * @returns {{total: number, score: number}} Item count and percentage (0 when nothing ran)
+ * @returns {{total: number, score: number}} Scored item count and percentage.
+ *   With nothing scored the result is 100 when only recommendations were
+ *   reported and 0 when nothing ran.
  */
 export function calculateScore(results) {
-  const total =
-    results.passed.length + results.warnings.length + results.failed.length + results.recommendations.length;
-  return { total, score: total === 0 ? 0 : Math.round((results.passed.length / total) * 100) };
+  const total = results.passed.length + results.warnings.length + results.failed.length;
+  if (total === 0) {
+    return { total, score: results.recommendations.length > 0 ? 100 : 0 };
+  }
+  return { total, score: Math.round((results.passed.length / total) * 100) };
 }
 
 export function generateReport(results) {

@@ -70,8 +70,10 @@ export default function {{ functionName }}(options = {}) {
   // Normalize options with defaults
   const config = deepMerge(defaults, options);
 
-  // Return the actual plugin function (two-phase pattern)
-  const metalsmithPlugin = async function (files, metalsmith, done) {
+  // Return the actual plugin function (two-phase pattern). It takes no
+  // `done` callback: Metalsmith awaits the returned promise, and a thrown
+  // error fails the build.
+  const metalsmithPlugin = async function (files, metalsmith) {
     const debug = metalsmith.debug('{{ pluginName }}');
     debug('Starting {{ pluginName }} with options:', config);
 
@@ -84,7 +86,7 @@ export default function {{ functionName }}(options = {}) {
 
       if (filesToProcess.length === 0) {
         debug('No files to process');
-        return done();
+        return;
       }
 
       debug(`Processing ${filesToProcess.length} files`);
@@ -149,10 +151,9 @@ export default function {{ functionName }}(options = {}) {
 {% endif %}
 
       debug('{{ pluginName }} completed successfully');
-      done();
     } catch (error) {
       debug('{{ pluginName }} failed:', error);
-      done(error);
+      throw error;
     }
   };
 

@@ -107,6 +107,8 @@ export async function checkMetalsmithPatterns(pluginPath, results) {
     // Any identifier passed to done() counts: done(err), done(error), done(e).
     const hasErrorPropagation = /done\s*\(\s*[A-Za-z_$][\w$]*\s*\)|\.catch\s*\(\s*done\s*\)/.test(entry);
 
+    // A plugin without a done callback returns a promise, and a rejection
+    // reaches Metalsmith on its own. Only callback plugins can swallow errors.
     if (hasAsyncOperations && hasDoneCallback) {
       if (hasErrorPropagation) {
         results.passed.push('✓ Proper error propagation in async plugin');

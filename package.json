@@ -14,13 +14,12 @@
     "test:scaffold": "node scripts/test-scaffold.js",
     "test:validate": "node scripts/test-validate.js",
     "test:configs": "node scripts/test-configs.js",
-    "test:unit": "node --test --test-timeout=30000 'test/*.test.js'",
-    "coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-timeout=30000 'test/*.test.js'",
+    "coverage": "mkdir -p coverage && node --test --experimental-test-coverage --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-coverage-include='src/**' --test-timeout=30000 'test/*.test.js'",
     "format": "biome format --write .",
     "format:check": "biome format .",
     "lint": "biome check --write .",
     "lint:check": "biome check .",
-    "depcheck": "depcheck",
+    "check:lockfile": "npx -y npm@10 ci --dry-run --ignore-scripts",
     "release": "./node_modules/.bin/release-it .",
     "release:check": "npm run lint:check && ./node_modules/.bin/release-it . --dry-run",
     "release:patch": "./scripts/release.sh patch --ci",
@@ -64,7 +63,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
     "auto-changelog": "^2.7.0",
-    "depcheck": "^1.4.7",
+    "metalsmith": "^2.7.0",
     "release-it": "^21.1.3"
   },
   "repository": {

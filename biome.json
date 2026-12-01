@@ -81,13 +81,7 @@
       }
     },
     {
-      "includes": [
-        "scripts/**/*.js",
-        "src/tools/audit-plugin.js",
-        "src/tools/batch-audit.js",
-        "src/cli.js",
-        "test-audit.js"
-      ],
+      "includes": ["scripts/**/*.js", "src/tools/audit-plugin.js", "src/tools/batch-audit.js", "src/cli.js"],
       "linter": {
         "rules": {
           "suspicious": { "noConsole": "off" }

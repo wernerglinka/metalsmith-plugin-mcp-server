@@ -2,7 +2,7 @@
 
 [![metalsmith:plugin][metalsmith-badge]][metalsmith-url]
 [![npm: version][npm-badge]][npm-url]
-[![license: MIT][license-badge]][license-url]
+[![license: {{ license }}][license-badge]][license-url]
 [![test coverage][coverage-badge]][coverage-url]
 [![Known Vulnerabilities](https://snyk.io/test/npm/{{ pluginName }}/badge.svg)](https://snyk.io/test/npm/{{ pluginName }})
 
@@ -254,13 +254,13 @@ docs: update usage examples with new API patterns
 
 ## License
 
-MIT © [Your Name](https://github.com/yourusername)
+{{ license }} © [{{ authorName }}](https://github.com/{{ githubUser }})
 
 [metalsmith-badge]: https://img.shields.io/badge/metalsmith-plugin-green.svg?longCache=true
 [metalsmith-url]: https://metalsmith.io
 [npm-badge]: https://img.shields.io/npm/v/{{ pluginName }}.svg
 [npm-url]: https://www.npmjs.com/package/{{ pluginName }}
-[license-badge]: https://img.shields.io/github/license/yourusername/{{ pluginName }}
+[license-badge]: https://img.shields.io/github/license/{{ githubUser }}/{{ pluginName }}
 [license-url]: LICENSE
 [coverage-badge]: https://img.shields.io/badge/test%20coverage-100.0%25-brightgreen
-[coverage-url]: https://github.com/yourusername/{{ pluginName }}/actions/workflows/test.yml
+[coverage-url]: https://github.com/{{ githubUser }}/{{ pluginName }}/actions/workflows/test.yml

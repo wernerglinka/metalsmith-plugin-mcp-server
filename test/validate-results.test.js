@@ -39,11 +39,21 @@ describe('validation results', () => {
     const { results, total, score } = await validatePlugin({ path: tmpDir, checks: ['structure'] });
     assert.ok(Array.isArray(results.passed));
     assert.ok(results.failed.some((item) => item.includes('README.md')));
-    assert.equal(
-      total,
-      results.passed.length + results.failed.length + results.warnings.length + results.recommendations.length
-    );
+    assert.equal(total, results.passed.length + results.failed.length + results.warnings.length);
     assert.deepEqual(calculateScore(results), { total, score });
+  });
+
+  it('does not let recommendations lower the score', () => {
+    const base = { passed: ['a', 'b', 'c'], failed: ['d'], warnings: [], recommendations: [] };
+    assert.deepEqual(calculateScore(base), { total: 4, score: 75 });
+    assert.deepEqual(calculateScore({ ...base, recommendations: ['x', 'y', 'z'] }), { total: 4, score: 75 });
+  });
+
+  it('scores a result with only recommendations as 100', () => {
+    assert.deepEqual(calculateScore({ passed: [], failed: [], warnings: [], recommendations: ['x'] }), {
+      total: 0,
+      score: 100
+    });
   });
 
   it('scores an empty result as zero instead of NaN', () => {

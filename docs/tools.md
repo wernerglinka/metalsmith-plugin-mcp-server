@@ -45,8 +45,11 @@ await mcp.call('plugin-scaffold', {
 
 Generates:
 
-- ESM-only `package.json` (`"type": "module"`, `"exports": "./src/index.js"`)
-- `src/index.js` with the two-phase plugin pattern
+- ESM-only `package.json` (`"type": "module"`, `"exports": "./src/index.js"`),
+  with a `volta` pin set to the Node version the scaffold ran on
+- `src/index.js` with the two-phase plugin pattern. The inner function is
+  `async (files, metalsmith)`: it returns a promise and takes no `done`
+  callback
 - `test/index.test.js` using `node:test` + `node:assert/strict`
 - `README.md`, `CLAUDE.md`, `docs/THEORY.md` (with stub markers)
 - `biome.json` for unified lint + format
@@ -56,14 +59,15 @@ Generates:
 
 ### Options
 
-| Option        | Type       | Default                              | Description                                                                                                   |
-| ------------- | ---------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| `name`        | `string`   | **required**                         | Plugin name. Used exactly as provided — the tool never auto-adds a `metalsmith-` prefix.                      |
-| `description` | `string`   | **required**                         | What the plugin does. Required so Claude isn't tempted to infer functionality from the name.                  |
-| `features`    | `string[]` | `['async-processing']`               | Any of `async-processing`, `background-processing`, `metadata-generation`. Exact strings required.            |
-| `outputPath`  | `string`   | `'.'`                                | Directory where `name/` will be created                                                                       |
-| `author`      | `string`   | from `.metalsmith-plugin-mcp` or git | Plugin author as `Name <email>`. Falls back to `.metalsmith-plugin-mcp`, then git `user.name` / `user.email`. |
-| `license`     | `string`   | `'MIT'`                              | `'MIT'`, `'Apache-2.0'`, `'ISC'`, `'BSD-3-Clause'`, `'UNLICENSED'`                                            |
+| Option        | Type       | Default                              | Description                                                                                                                                                                                           |
+| ------------- | ---------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`        | `string`   | **required**                         | Plugin name. Used exactly as provided — the tool never auto-adds a `metalsmith-` prefix.                                                                                                              |
+| `description` | `string`   | **required**                         | What the plugin does. Required so Claude isn't tempted to infer functionality from the name.                                                                                                          |
+| `features`    | `string[]` | `['async-processing']`               | Any of `async-processing`, `background-processing`, `metadata-generation`. Exact strings required.                                                                                                    |
+| `outputPath`  | `string`   | `'.'`                                | Directory where `name/` will be created                                                                                                                                                               |
+| `author`      | `string`   | from `.metalsmith-plugin-mcp` or git | Plugin author as `Name <email>`. Falls back to `.metalsmith-plugin-mcp`, then git `user.name` / `user.email`.                                                                                         |
+| `githubUser`  | `string`   | from `.metalsmith-plugin-mcp` or git | GitHub account or organisation in the repository, bugs, homepage and badge URLs. Falls back to `githubUser` in `.metalsmith-plugin-mcp`, then git `github.user`, then the placeholder `yourusername`. |
+| `license`     | `string`   | `'MIT'`                              | `'MIT'`, `'Apache-2.0'`, `'ISC'`, `'BSD-3-Clause'`, `'UNLICENSED'`                                                                                                                                    |
 
 ### Features
 
@@ -129,6 +133,12 @@ except `biome`, `coverage`, and `integration` (those are optional).
 
 Each check lives in its own file under
 [`src/tools/validate/checks/`](../src/tools/validate/checks/).
+
+### Quality score
+
+The report ends with a quality score: passed items as a share of passed,
+failed and warning items. Recommendations are optional and do not lower
+the score.
 
 ### CLAUDE.md integration
 

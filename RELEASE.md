@@ -86,7 +86,7 @@ Scaffolded plugins get the same script.
 ```json
 {
   "hooks": {
-    "before:init": ["npm run lint", "npm test"],
+    "before:init": ["npm run lint", "npm test", "npm run check:lockfile"],
     "after:bump": "npx auto-changelog -p --commit-limit false --ignore-commit-pattern '^((dev|chore|ci):|Release)' && git add CHANGELOG.md",
     "after:release": "echo Successfully released ${name} v${version} to ${repo.repository}."
   },
@@ -242,7 +242,7 @@ gh auth status
 
 1. **Pre-checks**
    - The script checks GitHub CLI authentication and rebases onto the remote
-   - `before:init` runs linting and tests
+   - `before:init` runs linting, tests and `npm run check:lockfile`, which confirms that npm 10 (the version bundled with Node 22) can install from the lockfile
 
 2. **Version bump**
    - Updates version in package.json

@@ -18,10 +18,10 @@ jobs:
         node-version: [22.x, 24.x]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node-version }}
           cache: "npm"
@@ -52,10 +52,10 @@ jobs:
       contents: write
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.x"
           cache: "npm"
@@ -71,11 +71,10 @@ jobs:
           # Install bc calculator
           sudo apt-get update && sudo apt-get install -y bc
 
-          # Extract coverage percentage from lcov.info
+          # Line coverage from lcov.info: sum the LH (lines hit) and LF
+          # (lines found) values across all files.
           if [ -f coverage/lcov.info ]; then
-            COVERAGE=$(grep -c '^LH:' coverage/lcov.info || echo 0)
-            TOTAL=$(grep -c '^LF:' coverage/lcov.info || echo 1)
-            PERCENTAGE=$(echo "scale=1; $COVERAGE * 100 / $TOTAL" | bc -l 2>/dev/null || echo "0")
+            PERCENTAGE=$(awk -F: '/^LH:/ { hit += $2 } /^LF:/ { found += $2 } END { if (found > 0) printf "%.1f", hit * 100 / found; else printf "0" }' coverage/lcov.info)
           else
             PERCENTAGE="0"
           fi
@@ -110,10 +109,10 @@ jobs:
     needs: test
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Use Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: "22.x"
           cache: "npm"

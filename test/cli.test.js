@@ -86,15 +86,29 @@ describe('CLI', () => {
       outDir,
       '--features=metadata-generation',
       '--license=ISC',
-      '--author=Test Author <test@example.com>'
+      '--author=Test Author <test@example.com>',
+      '--github-user=octocat'
     );
     assert.equal(result.success, true, result.stderr);
 
     const pkg = JSON.parse(await fs.readFile(path.join(outDir, 'metalsmith-from-flags/package.json'), 'utf8'));
     assert.equal(pkg.license, 'ISC');
     assert.equal(pkg.author, 'Test Author <test@example.com>');
+    assert.equal(pkg.homepage, 'https://github.com/octocat/metalsmith-from-flags');
     await fs.access(path.join(outDir, 'metalsmith-from-flags/src/metadata/generator.js'));
     await assert.rejects(fs.access(path.join(outDir, 'metalsmith-from-flags/src/processors/async.js')));
+  });
+
+  it('rejects a GitHub user that is not an account name', async () => {
+    const result = await cli(
+      'scaffold',
+      'metalsmith-bad-user',
+      'Bad user',
+      tmpDir,
+      '--github-user=https://github.com/x'
+    );
+    assert.equal(result.code, 1);
+    assert.ok(result.stderr.includes('Invalid GitHub user'));
   });
 
   it('exits with an error when the scaffold tool refuses the input', async () => {

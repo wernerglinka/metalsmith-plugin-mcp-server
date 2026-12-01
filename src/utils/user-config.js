@@ -20,6 +20,7 @@ export const DEFAULT_CONFIG = {
   features: ['async-processing'],
   license: 'MIT',
   author: '',
+  githubUser: '',
   outputPath: '.'
 };
 
@@ -27,6 +28,16 @@ export const DEFAULT_CONFIG = {
  * Author used when nothing else is configured
  */
 export const FALLBACK_AUTHOR = 'Your Name';
+
+/**
+ * GitHub account used in repository URLs when nothing else is configured
+ */
+export const FALLBACK_GITHUB_USER = 'yourusername';
+
+/**
+ * A GitHub user or organisation name: letters, digits and single hyphens
+ */
+export const GITHUB_USER_PATTERN = /^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$/;
 
 /**
  * Read user configuration from .metalsmith-plugin-mcp file
@@ -96,6 +107,47 @@ export async function resolveAuthor(explicit, deps = {}) {
   }
 
   return FALLBACK_AUTHOR;
+}
+
+/**
+ * Resolve the GitHub account that owns the plugin repository
+ *
+ * Order: explicit value, then `githubUser` from .metalsmith-plugin-mcp, then
+ * git config `github.user`, then a placeholder. Values that are not a valid
+ * GitHub name are skipped.
+ *
+ * @param {string} [explicit] - Account passed by the caller
+ * @param {Object} [deps] - Injectable lookups
+ * @param {Function} [deps.readConfig] - Returns the user configuration
+ * @param {Function} [deps.gitConfig] - Returns a git config value by key
+ * @returns {Promise<string>} GitHub user or organisation name
+ */
+export async function resolveGithubUser(explicit, deps = {}) {
+  const { readConfig = readUserConfig, gitConfig = readGitConfig } = deps;
+  const valid = (value) => typeof value === 'string' && GITHUB_USER_PATTERN.test(value.trim());
+
+  if (valid(explicit)) {
+    return explicit.trim();
+  }
+
+  const config = await readConfig();
+  if (valid(config.githubUser)) {
+    return config.githubUser.trim();
+  }
+
+  const fromGit = await gitConfig('github.user');
+  return valid(fromGit) ? fromGit.trim() : FALLBACK_GITHUB_USER;
+}
+
+/**
+ * Read the GitHub account from a package.json `repository` field
+ * @param {Object} pkg - Parsed package.json
+ * @returns {string} Account name, or the placeholder when it cannot be read
+ */
+export function githubUserFromPackage(pkg) {
+  const url = typeof pkg.repository === 'string' ? pkg.repository : pkg.repository?.url || '';
+  const match = url.match(/github(?:\.com)?[:/]([A-Za-z0-9-]+)\//);
+  return match ? match[1] : FALLBACK_GITHUB_USER;
 }
 
 /**

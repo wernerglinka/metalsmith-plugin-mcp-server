@@ -25,6 +25,7 @@ import { createPatch } from 'diff';
 import chalk from 'chalk';
 import { sanitizePath } from '../utils/path-security.js';
 import { render } from '../utils/render.js';
+import { authorName, githubUserFromPackage } from '../utils/user-config.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -105,6 +106,10 @@ function buildTemplateData(pkg) {
     name: pkg.name, // Alias used by CLAUDE.md.template
     description: pkg.description || '',
     author,
+    authorName: authorName(author),
+    // Taken from the plugin so an unchanged owner or Volta pin is not drift
+    githubUser: githubUserFromPackage(pkg),
+    nodeVersion: pkg.volta?.node || process.versions.node,
     license: pkg.license || 'MIT',
     features: ['async-processing'],
     year: new Date().getFullYear()

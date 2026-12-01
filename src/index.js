@@ -34,6 +34,7 @@ import { listTemplatesTool } from './tools/list-templates.js';
 import { getTemplateTool } from './tools/get-template.js';
 import { installClaudeMdTool } from './tools/install-claude-md.js';
 import { diffTemplateTool } from './tools/diff-template.js';
+import { GITHUB_USER_PATTERN } from './utils/user-config.js';
 
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
@@ -86,6 +87,13 @@ server.registerTool(
         .optional()
         .describe(
           'Plugin author as "Name <email>". Omit to use the author from .metalsmith-plugin-mcp, then git config user.name / user.email.'
+        ),
+      githubUser: z
+        .string()
+        .regex(GITHUB_USER_PATTERN)
+        .optional()
+        .describe(
+          'GitHub account or organisation that will own the repository, used in the package.json and README URLs. Omit to use githubUser from .metalsmith-plugin-mcp, then git config github.user.'
         ),
       license: z
         .enum(['MIT', 'Apache-2.0', 'ISC', 'BSD-3-Clause', 'UNLICENSED'])

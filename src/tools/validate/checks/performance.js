@@ -59,11 +59,20 @@ export async function checkPerformance(pluginPath, results) {
 
     const hasAsyncOperations = /await|Promise|async/.test(entry);
     const hasDoneCallback = /done\s*\(\)/.test(entry);
+    // Metalsmith awaits a plugin that takes (files, metalsmith) and returns a promise.
+    const returnsPromise =
+      /async\s+function\s*\w*\s*\(\s*files\s*,\s*metalsmith\s*\)|async\s*\(\s*files\s*,\s*metalsmith\s*\)\s*=>/.test(
+        entry
+      );
 
     if (hasAsyncOperations && hasDoneCallback) {
       results.passed.push('✓ Proper async plugin pattern with done() callback');
+    } else if (hasAsyncOperations && returnsPromise) {
+      results.passed.push('✓ Proper async plugin pattern (returns a promise)');
     } else if (hasAsyncOperations && !hasDoneCallback) {
-      results.warnings.push('⚠ Async operations detected but no done() callback - may cause build issues');
+      results.warnings.push(
+        '⚠ Async operations detected but the plugin neither calls done() nor is an async (files, metalsmith) function - may cause build issues'
+      );
     } else if (!hasAsyncOperations && !hasDoneCallback) {
       results.passed.push('✓ Synchronous plugin pattern (no done() needed)');
     }

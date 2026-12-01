@@ -3,8 +3,6 @@ node_modules/
 
 # Test artifacts (created by our test scripts)
 test-output/
-test-configs/
-test-validation-plugin/
 test-plugin/
 
 # Build output

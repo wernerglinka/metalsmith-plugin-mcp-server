@@ -23,7 +23,7 @@ import chalk from 'chalk'; // Colored terminal output
 import { copyTemplate } from '../utils/template.js';
 import { generatePluginStructure } from '../utils/structure.js';
 import { sanitizePath } from '../utils/path-security.js';
-import { authorName, resolveAuthor } from '../utils/user-config.js';
+import { GITHUB_USER_PATTERN, authorName, resolveAuthor, resolveGithubUser } from '../utils/user-config.js';
 import { runCommand } from '../utils/run-command.js';
 
 // Get the directory containing this file (needed for finding templates)
@@ -41,12 +41,21 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
  * @param {string[]} [args.features=[]] - Additional features to include
  * @param {string} [args.outputPath='.'] - Output directory path
  * @param {string} [args.author] - Plugin author; falls back to .metalsmith-plugin-mcp, then git config
+ * @param {string} [args.githubUser] - GitHub account for repository URLs; falls back to .metalsmith-plugin-mcp, then git config github.user
  * @param {string} [args.license='MIT'] - Plugin license
  * @returns {Promise<Object>} MCP tool response object
  */
 export async function pluginScaffoldTool(args) {
   // Extract arguments with defaults (ES6 destructuring with default values)
-  const { name, features = ['async-processing'], outputPath = '.', license = 'MIT', description, author } = args;
+  const {
+    name,
+    features = ['async-processing'],
+    outputPath = '.',
+    license = 'MIT',
+    description,
+    author,
+    githubUser
+  } = args;
 
   // Validate required parameters
   if (!name) {
@@ -67,6 +76,18 @@ export async function pluginScaffoldTool(args) {
         {
           type: 'text',
           text: 'Plugin description is required. Please provide a meaningful description of what the plugin does.'
+        }
+      ],
+      isError: true
+    };
+  }
+
+  if (githubUser !== undefined && !GITHUB_USER_PATTERN.test(githubUser)) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: `Invalid GitHub user "${githubUser}". Use the account or organisation name only, for example "octocat".`
         }
       ],
       isError: true
@@ -148,6 +169,7 @@ export async function pluginScaffoldTool(args) {
 
     // Explicit author, else .metalsmith-plugin-mcp, else git config
     const resolvedAuthor = await resolveAuthor(author);
+    const resolvedGithubUser = await resolveGithubUser(githubUser);
 
     // Prepare template data for rendering
     // These variables will be substituted into template files using {{variableName}} syntax
@@ -163,6 +185,8 @@ export async function pluginScaffoldTool(args) {
       license, // Use the license as-is
       author: resolvedAuthor, // npm "Name <email>" form, used in package.json
       authorName: authorName(resolvedAuthor), // Name only, used in the LICENSE copyright line
+      githubUser: resolvedGithubUser, // Owner in the repository, bugs and badge URLs
+      nodeVersion: process.versions.node, // Volta pin: the Node version the plugin was created with
 
       // Feature flags for conditional template rendering
       hasAsyncProcessing: features.includes('async-processing'),

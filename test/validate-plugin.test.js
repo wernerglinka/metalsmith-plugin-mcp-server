@@ -255,10 +255,9 @@ describe('validate-plugin tool', function () {
       const text = result.content[0].text;
       assert.ok(text.includes('Error handling detected'));
       assert.ok(text.includes('File content validation detected'));
-      assert.ok(text.includes('Security audit script defined'));
     });
 
-    it('should check dependency security', async function () {
+    it('should not comment on audit scripts or pinned versions', async function () {
       const pluginDir = path.join(fixturesDir, 'security-deps');
       await createSecurityPlugin(pluginDir, {
         hasPinnedVersions: true,
@@ -270,9 +269,12 @@ describe('validate-plugin tool', function () {
         checks: ['security']
       });
 
+      // Whether a plugin has an audit script or pins versions is the
+      // author's choice; neither is reported in either direction.
       const text = result.content[0].text;
-      assert.ok(text.includes('Some dependencies use pinned versions'));
-      assert.ok(text.includes('Security audit script defined'));
+      assert.ok(!text.includes('pinned versions'));
+      assert.ok(!text.includes('pinning'));
+      assert.ok(!text.includes('audit'));
     });
   });
 

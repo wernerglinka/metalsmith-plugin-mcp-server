@@ -21,103 +21,79 @@ describe('{{ pluginName }}', () => {
   it('should return a metalsmith plugin', () => {
     const plugin = {{ functionName }}();
     assert.equal(typeof plugin, 'function');
-    assert.equal(plugin.length, 3);
+    // (files, metalsmith): the plugin returns a promise instead of taking `done`
+    assert.equal(plugin.length, 2);
   });
 
   describe('basic functionality', () => {
-    it('should process files with default options', (_t, done) => {
-      metalsmith.use({{ functionName }}()).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        assert.equal(typeof files, 'object');
-        assert.ok(Object.keys(files).length > 0);
-        done();
-      });
+    it('should process files with default options', async () => {
+      const files = await metalsmith.use({{ functionName }}()).build();
+
+      assert.equal(typeof files, 'object');
+      assert.ok(Object.keys(files).length > 0);
     });
 
-    it('should handle empty file set', (_t, done) => {
+    it('should handle empty file set', async () => {
       metalsmith = Metalsmith(path.join(__dirname, 'fixtures', 'empty'));
 
-      metalsmith.use({{ functionName }}()).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        assert.equal(typeof files, 'object');
-        done();
-      });
+      const files = await metalsmith.use({{ functionName }}()).build();
+
+      assert.equal(typeof files, 'object');
     });
   });
 
   describe('options', () => {
-    it('should accept pattern option', (_t, done) => {
+    it('should accept pattern option', async () => {
       const plugin = {{ functionName }}({
         pattern: '**/*.html'
       });
 
-      metalsmith.use(plugin).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        const htmlFiles = Object.keys(files).filter((f) => f.endsWith('.html'));
-        assert.ok(htmlFiles.length > 0);
-        done();
-      });
+      const files = await metalsmith.use(plugin).build();
+
+      const htmlFiles = Object.keys(files).filter((f) => f.endsWith('.html'));
+      assert.ok(htmlFiles.length > 0);
     });
 
-    it('should accept ignore option', (_t, done) => {
+    it('should accept ignore option', async () => {
       const plugin = {{ functionName }}({
         ignore: ['**/ignore/**']
       });
 
-      metalsmith.use(plugin).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        const ignoredFiles = Object.keys(files).filter((f) => f.includes('ignore/'));
-        assert.equal(ignoredFiles.length, 0);
-        done();
-      });
+      const files = await metalsmith.use(plugin).build();
+
+      const ignoredFiles = Object.keys(files).filter((f) => f.includes('ignore/'));
+      assert.equal(ignoredFiles.length, 0);
     });
 
-    it('should accept array patterns', (_t, done) => {
+    it('should accept array patterns', async () => {
       const plugin = {{ functionName }}({
         pattern: ['**/*.html', '**/*.md']
       });
 
-      metalsmith.use(plugin).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        const matchedFiles = Object.keys(files).filter((f) => f.endsWith('.html') || f.endsWith('.md'));
-        assert.ok(matchedFiles.length > 0);
-        done();
-      });
+      const files = await metalsmith.use(plugin).build();
+
+      const matchedFiles = Object.keys(files).filter((f) => f.endsWith('.html') || f.endsWith('.md'));
+      assert.ok(matchedFiles.length > 0);
     });
   });
 {% if hasBackgroundProcessing %}
 
   describe('background processing', () => {
-    it('should process files concurrently', (_t, done) => {
+    it('should process files concurrently', async () => {
       const plugin = {{ functionName }}({
         concurrent: true,
         workers: 2
       });
 
-      metalsmith.use(plugin).build((err) => {
-        if (err) {
-          return done(err);
-        }
-        // TODO: Add assertions for concurrent processing
-        done();
-      });
+      // TODO: Add assertions for concurrent processing
+      await metalsmith.use(plugin).build();
     });
   });
 {% endif %}
 {% if hasMetadataGeneration %}
 
   describe('metadata generation', () => {
-    it('should generate metadata for processed files', (_t, done) => {
+    it('should generate metadata for processed files', async () => {
       const metadataKey = '_test';
 
       const plugin = {{ functionName }}({
@@ -125,50 +101,38 @@ describe('{{ pluginName }}', () => {
         metadataKey
       });
 
-      metalsmith.use(plugin).build((err, files) => {
-        if (err) {
-          return done(err);
-        }
-        const filesWithMetadata = Object.values(files).filter((f) => f[metadataKey]);
-        assert.ok(filesWithMetadata.length > 0);
-        done();
-      });
+      const files = await metalsmith.use(plugin).build();
+
+      const filesWithMetadata = Object.values(files).filter((f) => f[metadataKey]);
+      assert.ok(filesWithMetadata.length > 0);
     });
   });
 {% endif %}
 
   describe('error handling', () => {
-    it('should handle invalid options gracefully', (_t, done) => {
+    it('should fail the build on invalid options', async () => {
       const plugin = {{ functionName }}({
         pattern: null
       });
 
-      metalsmith.use(plugin).build((err) => {
-        assert.ok(err instanceof Error);
-        done();
-      });
+      await assert.rejects(() => metalsmith.use(plugin).build(), Error);
     });
   });
 
   describe('integration', () => {
-    it('should work with other metalsmith plugins', (_t, done) => {
-      metalsmith
-        .use((files, _ms, next) => {
+    it('should work with other metalsmith plugins', async () => {
+      const files = await metalsmith
+        .use((files) => {
           // Simulate another plugin
           for (const file of Object.keys(files)) {
             files[file].processed = true;
           }
-          next();
         })
         .use({{ functionName }}())
-        .build((err, files) => {
-          if (err) {
-            return done(err);
-          }
-          const processedFiles = Object.values(files).filter((f) => f.processed);
-          assert.ok(processedFiles.length > 0);
-          done();
-        });
+        .build();
+
+      const processedFiles = Object.values(files).filter((f) => f.processed);
+      assert.ok(processedFiles.length > 0);
     });
   });
 });

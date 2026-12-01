@@ -1,6 +1,13 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
-import { authorName, FALLBACK_AUTHOR, resolveAuthor } from '../src/utils/user-config.js';
+import {
+  authorName,
+  FALLBACK_AUTHOR,
+  FALLBACK_GITHUB_USER,
+  githubUserFromPackage,
+  resolveAuthor,
+  resolveGithubUser
+} from '../src/utils/user-config.js';
 
 const noConfig = async () => ({ author: '' });
 const noGit = async () => '';
@@ -55,5 +62,52 @@ describe('authorName', () => {
 
   it('should keep the input when there is no name part', () => {
     assert.equal(authorName('<jane@example.com>'), '<jane@example.com>');
+  });
+});
+
+describe('resolveGithubUser', () => {
+  it('should prefer an explicit account', async () => {
+    const user = await resolveGithubUser('explicit-user', {
+      readConfig: async () => ({ githubUser: 'config-user' }),
+      gitConfig: git({ 'github.user': 'git-user' })
+    });
+    assert.equal(user, 'explicit-user');
+  });
+
+  it('should fall back to the configured account, then git config', async () => {
+    const fromConfig = await resolveGithubUser(undefined, {
+      readConfig: async () => ({ githubUser: 'config-user' }),
+      gitConfig: git({ 'github.user': 'git-user' })
+    });
+    assert.equal(fromConfig, 'config-user');
+
+    const fromGit = await resolveGithubUser(undefined, {
+      readConfig: noConfig,
+      gitConfig: git({ 'github.user': 'git-user' })
+    });
+    assert.equal(fromGit, 'git-user');
+  });
+
+  it('should use the placeholder when nothing valid is set', async () => {
+    const user = await resolveGithubUser(undefined, {
+      readConfig: async () => ({ githubUser: 'not a/valid name' }),
+      gitConfig: noGit
+    });
+    assert.equal(user, FALLBACK_GITHUB_USER);
+  });
+});
+
+describe('githubUserFromPackage', () => {
+  it('should read the owner from the repository field', () => {
+    assert.equal(
+      githubUserFromPackage({ repository: { url: 'git+https://github.com/octocat/my-plugin.git' } }),
+      'octocat'
+    );
+    assert.equal(githubUserFromPackage({ repository: 'github:octocat/my-plugin' }), 'octocat');
+    assert.equal(githubUserFromPackage({ repository: 'git@github.com:octocat/my-plugin.git' }), 'octocat');
+  });
+
+  it('should use the placeholder when there is no GitHub repository', () => {
+    assert.equal(githubUserFromPackage({}), FALLBACK_GITHUB_USER);
   });
 });

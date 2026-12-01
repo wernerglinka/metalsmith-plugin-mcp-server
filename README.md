@@ -91,7 +91,7 @@ complete list of validation checks.
 A `plugin-scaffold` call produces:
 
 - ESM-only `package.json` (`"type": "module"`, `"exports": "./src/index.js"`) — no build step, no `lib/`, no microbundle
-- `src/index.js` using the two-phase plugin factory pattern
+- `src/index.js` using the two-phase plugin factory pattern; the plugin is an `async (files, metalsmith)` function that returns a promise
 - `test/index.test.js` using `node:test` + `node:assert/strict` against a real Metalsmith instance
 - `biome.json` for unified lint + format
 - Native test coverage via `node --test --experimental-test-coverage`

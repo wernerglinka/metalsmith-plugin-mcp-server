@@ -1,5 +1,3 @@
-import { promises as fs } from 'node:fs';
-import path from 'node:path';
 import { readPluginSource } from '../utils.js';
 
 export async function checkSecurity(pluginPath, results) {
@@ -62,29 +60,6 @@ export async function checkSecurity(pluginPath, results) {
       results.passed.push('✓ Error handling detected for async operations');
     } else if (hasAsyncOperations) {
       results.recommendations.push('💡 Add error handling for async operations to prevent build failures');
-    }
-
-    try {
-      const packageJson = JSON.parse(await fs.readFile(path.join(pluginPath, 'package.json'), 'utf-8'));
-      const allDeps = { ...packageJson.dependencies, ...packageJson.devDependencies };
-
-      const hasAuditScript = packageJson.scripts?.audit || packageJson.scripts?.['audit:fix'];
-      if (hasAuditScript) {
-        results.passed.push('✓ Security audit script defined for dependency monitoring');
-      } else {
-        results.recommendations.push('💡 Add "audit": "npm audit" script for dependency security monitoring');
-      }
-
-      const hasPinnedVersions = Object.values(allDeps).some(
-        (version) => typeof version === 'string' && /^\d+\.\d+\.\d+$/.test(version)
-      );
-      if (hasPinnedVersions) {
-        results.passed.push('✓ Some dependencies use pinned versions');
-      } else {
-        results.recommendations.push('💡 Consider pinning critical dependency versions for build reproducibility');
-      }
-    } catch {
-      // could not read package.json
     }
 
     const hasEnvLogging = /console\.log.*process\.env|debug.*process\.env|log.*process\.env/.test(all);
